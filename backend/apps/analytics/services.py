@@ -7,15 +7,58 @@ models, this module only reports on what other modules already record.
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from django.db.models import Case, F, IntegerField, Max, Sum, When
+from django.db.models import Case, DecimalField, F, IntegerField, Max, Sum, When
 from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.inventory.models import Product
 from apps.inventory.services import get_branch_inventory
-from apps.pos.models import SalesItem, SalesTransaction
+from apps.pos.models import DiscountType, SalesItem, SalesTransaction
 from apps.production.models import IngredientUsage, ProductionRecord
 from apps.system_config.models import BusinessSettings
+
+# Matches apps.pos.models.SalesTransaction.total_amount's own annotation
+# shape: a transaction's pre-discount subtotal is the sum of its items'
+# already-per-item-discounted unit_price * quantity. Used to annotate
+# this directly in SQL (one Sum() over a single join to SalesItem)
+# instead of fetching every SalesItem as a full ORM object just to add
+# unit_price * quantity in Python -- see _grand_total_from_subtotal's
+# docstring for why this matters.
+_SUBTOTAL_OUTPUT_FIELD = DecimalField(max_digits=12, decimal_places=2)
+
+
+def _grand_total_from_subtotal(subtotal, discount_category, discount_type, discount_amount):
+    """Computes a transaction's real, discount-aware grand_total from its
+    already-aggregated pre-discount subtotal plus its own transaction-
+    wide discount fields -- byte-for-byte the same formula as
+    apps.pos.models.SalesTransaction.transaction_discount_value/
+    grand_total, just operating on plain values (as returned by a
+    .values() queryset) instead of a full model instance.
+
+    Why this exists (2026-11-27 stress-test benchmark investigation):
+    get_sales_summary/get_sales_trend used to fetch every matching
+    SalesTransaction as a full ORM object via prefetch_related("items")
+    and call txn.grand_total in a Python loop -- at Reports Hub's
+    "This Year" period against a realistic ~270,000-row dataset, that's
+    tens of thousands of SalesTransaction AND SalesItem objects
+    instantiated, TWICE (once per function), purely to add up
+    unit_price * quantity per transaction. Neither function's query was
+    ever the bottleneck (both already used index-friendly completed_at
+    range filters) -- the cost was always this per-row Python/ORM
+    object-instantiation overhead. Moving the SUM() into SQL and keeping
+    only this discount arithmetic in Python (over cheap plain values,
+    not model instances) removes that overhead while leaving every
+    revenue number exactly unchanged -- this function's logic is not
+    new, it is SalesTransaction.grand_total's existing logic, relocated.
+    """
+    subtotal = subtotal or Decimal("0.00")
+    if not discount_amount or not discount_category:
+        return subtotal
+    if discount_type == DiscountType.PERCENT:
+        discount_value = (subtotal * (discount_amount / Decimal("100"))).quantize(Decimal("0.01"))
+    else:
+        discount_value = discount_amount
+    return subtotal - min(discount_value, subtotal)
 
 
 def _exclude_forecast_bot_transactions(qs, cashier_lookup="cashier__username"):
@@ -185,6 +228,12 @@ def get_sales_summary(branch=None, days=30, date_from=None, date_to=None):
     alternative to `days` -- see _resolve_report_window. When given,
     `average_daily_revenue` divides by the actual number of days in
     that range rather than the unrelated `days` parameter.
+
+    Aggregates each transaction's pre-discount subtotal and unit count
+    via one SQL SUM() (annotate), then applies the discount-aware
+    grand_total formula in Python over plain values -- see
+    _grand_total_from_subtotal's docstring for why, instead of fetching
+    every SalesTransaction/SalesItem as a full ORM object.
     """
     since, until = _resolve_report_window(days, date_from, date_to, branch)
     transactions = SalesTransaction.objects.filter(
@@ -193,11 +242,33 @@ def get_sales_summary(branch=None, days=30, date_from=None, date_to=None):
     transactions = _exclude_synthetic_transactions(transactions)
     if branch is not None:
         transactions = transactions.filter(branch=branch)
-    transactions = list(transactions.prefetch_related("items"))
 
-    total_revenue = sum((txn.grand_total for txn in transactions), Decimal("0.00"))
-    total_transactions = len(transactions)
-    total_units_sold = sum((item.quantity for txn in transactions for item in txn.items.all()), 0)
+    rows = transactions.annotate(
+        subtotal=Sum(
+            F("items__quantity") * F("items__unit_price"), output_field=_SUBTOTAL_OUTPUT_FIELD
+        ),
+        units=Sum("items__quantity"),
+    ).values(
+        "subtotal",
+        "units",
+        "transaction_discount_category",
+        "transaction_discount_type",
+        "transaction_discount_amount",
+    )
+
+    total_revenue = Decimal("0.00")
+    total_transactions = 0
+    total_units_sold = 0
+    for row in rows:
+        total_transactions += 1
+        total_units_sold += row["units"] or 0
+        total_revenue += _grand_total_from_subtotal(
+            row["subtotal"],
+            row["transaction_discount_category"],
+            row["transaction_discount_type"],
+            row["transaction_discount_amount"],
+        )
+
     window_days = (date_to - date_from).days + 1 if (date_from and date_to) else days
     average_daily_revenue = (total_revenue / window_days) if window_days else Decimal("0")
 
@@ -324,6 +395,10 @@ def get_sales_trend(branch=None, days=30, date_from=None, date_to=None):
 
     Returned oldest-bucket-first, matching get_weekly_sales_trend's own
     left-to-right chronological ordering.
+
+    Aggregates each transaction's subtotal via one SQL SUM() (annotate)
+    rather than fetching every SalesTransaction/SalesItem as a full ORM
+    object -- see _grand_total_from_subtotal's docstring for why.
     """
     since, until = _resolve_report_window(days, date_from, date_to, branch)
 
@@ -352,13 +427,30 @@ def get_sales_trend(branch=None, days=30, date_from=None, date_to=None):
     transactions = _exclude_synthetic_transactions(transactions)
     if branch is not None:
         transactions = transactions.filter(branch=branch)
-    transactions = transactions.prefetch_related("items")
+
+    rows = transactions.annotate(
+        subtotal=Sum(
+            F("items__quantity") * F("items__unit_price"), output_field=_SUBTOTAL_OUTPUT_FIELD
+        )
+    ).values(
+        "completed_at",
+        "subtotal",
+        "transaction_discount_category",
+        "transaction_discount_type",
+        "transaction_discount_amount",
+    )
 
     revenue_by_bucket = {}
-    for txn in transactions:
-        bucket_start = _bucket_start(timezone.localtime(txn.completed_at).date(), granularity)
+    for row in rows:
+        grand_total = _grand_total_from_subtotal(
+            row["subtotal"],
+            row["transaction_discount_category"],
+            row["transaction_discount_type"],
+            row["transaction_discount_amount"],
+        )
+        bucket_start = _bucket_start(timezone.localtime(row["completed_at"]).date(), granularity)
         revenue_by_bucket[bucket_start] = (
-            revenue_by_bucket.get(bucket_start, Decimal("0.00")) + txn.grand_total
+            revenue_by_bucket.get(bucket_start, Decimal("0.00")) + grand_total
         )
 
     trend = []

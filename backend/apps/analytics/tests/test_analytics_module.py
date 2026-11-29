@@ -9,6 +9,8 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -364,6 +366,64 @@ class TestSalesTrend:
         trend = services.get_sales_trend(branch=branch, days=7)
         assert trend["granularity"] == "day"
         assert sum(p["revenue"] for p in trend["points"]) == pytest.approx(125.00)
+
+
+class TestSalesSummaryAndTrendQueryCount:
+    """Regression tests for the 2026-11-27 rewrite (same capstone panel
+    revision/stress-test benchmark as the forecasting-module fix):
+    get_sales_summary/get_sales_trend used to fetch every matching
+    SalesTransaction as a full ORM object via prefetch_related("items")
+    and sum txn.grand_total in a Python loop -- at Reports Hub's "This
+    Year" period against a ~270,000-row stress-test dataset, that meant
+    instantiating tens of thousands of SalesTransaction AND SalesItem
+    objects just to add up unit_price * quantity. Both functions now
+    annotate each transaction's subtotal via one SQL SUM() instead.
+    These tests lock in that each function issues a small, constant
+    number of queries regardless of how many transactions match -- the
+    whole point of the rewrite -- using a per-transaction discount so
+    the exact same revenue-calculation code path this fixture exercises
+    is the one these counts cover."""
+
+    def _sell(self, branch, cashier, latte, count):
+        for _ in range(count):
+            _completed_sale_with_discount(
+                branch,
+                cashier,
+                latte,
+                quantity=2,
+                unit_price="125.00",
+                discount_category="SC2",
+                discount_type="PERCENT",
+                discount_amount="20",
+            )
+
+    def test_get_sales_summary_query_count_does_not_scale_with_transaction_count(
+        self, branch, cashier, latte
+    ):
+        self._sell(branch, cashier, latte, 3)
+        with CaptureQueriesContext(connection) as ctx_few:
+            services.get_sales_summary(branch=branch)
+        baseline_queries = len(ctx_few.captured_queries)
+
+        self._sell(branch, cashier, latte, 25)
+        with CaptureQueriesContext(connection) as ctx_many:
+            services.get_sales_summary(branch=branch)
+
+        assert len(ctx_many.captured_queries) == baseline_queries
+
+    def test_get_sales_trend_query_count_does_not_scale_with_transaction_count(
+        self, branch, cashier, latte
+    ):
+        self._sell(branch, cashier, latte, 3)
+        with CaptureQueriesContext(connection) as ctx_few:
+            services.get_sales_trend(branch=branch, days=7)
+        baseline_queries = len(ctx_few.captured_queries)
+
+        self._sell(branch, cashier, latte, 25)
+        with CaptureQueriesContext(connection) as ctx_many:
+            services.get_sales_trend(branch=branch, days=7)
+
+        assert len(ctx_many.captured_queries) == baseline_queries
 
 
 class TestTopProducts:
