@@ -7,7 +7,7 @@ models, this module only reports on what other modules already record.
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from django.db.models import Case, DecimalField, F, IntegerField, Max, Sum, When
+from django.db.models import Case, DecimalField, F, IntegerField, Max, Q, Sum, When
 from django.utils import timezone
 
 from apps.accounts.models import User
@@ -27,6 +27,25 @@ from apps.system_config.models import BusinessSettings
 _SUBTOTAL_OUTPUT_FIELD = DecimalField(max_digits=12, decimal_places=2)
 
 
+def _discount_value(subtotal, discount_category, discount_type, discount_amount):
+    """The transaction-wide discount's real peso value against an
+    already-known subtotal -- byte-for-byte the same formula as
+    apps.pos.models.SalesTransaction.transaction_discount_value, just
+    operating on plain values instead of a full model instance. Shared
+    by _grand_total_from_subtotal (below) and _toggled_revenue_from_row
+    (get_branch_performance/get_sales_summary_with_toggles's own
+    revenue calculation, which additionally has to toggle this off
+    entirely for exclude_discounts) so the discount math itself is
+    defined in exactly one place."""
+    if not discount_amount or not discount_category:
+        return Decimal("0.00")
+    if discount_type == DiscountType.PERCENT:
+        value = (subtotal * (discount_amount / Decimal("100"))).quantize(Decimal("0.01"))
+    else:
+        value = discount_amount
+    return min(value, subtotal)
+
+
 def _grand_total_from_subtotal(subtotal, discount_category, discount_type, discount_amount):
     """Computes a transaction's real, discount-aware grand_total from its
     already-aggregated pre-discount subtotal plus its own transaction-
@@ -36,15 +55,16 @@ def _grand_total_from_subtotal(subtotal, discount_category, discount_type, disco
     .values() queryset) instead of a full model instance.
 
     Why this exists (2026-11-27 stress-test benchmark investigation):
-    get_sales_summary/get_sales_trend used to fetch every matching
+    get_sales_summary/get_sales_trend/get_weekly_sales_trend/
+    get_weekly_sales_trend_by_branch used to fetch every matching
     SalesTransaction as a full ORM object via prefetch_related("items")
     and call txn.grand_total in a Python loop -- at Reports Hub's
     "This Year" period against a realistic ~270,000-row dataset, that's
     tens of thousands of SalesTransaction AND SalesItem objects
-    instantiated, TWICE (once per function), purely to add up
-    unit_price * quantity per transaction. Neither function's query was
-    ever the bottleneck (both already used index-friendly completed_at
-    range filters) -- the cost was always this per-row Python/ORM
+    instantiated, repeatedly, purely to add up unit_price * quantity per
+    transaction. None of these functions' queries were ever the
+    bottleneck (all already used index-friendly completed_at range
+    filters) -- the cost was always this per-row Python/ORM
     object-instantiation overhead. Moving the SUM() into SQL and keeping
     only this discount arithmetic in Python (over cheap plain values,
     not model instances) removes that overhead while leaving every
@@ -52,13 +72,51 @@ def _grand_total_from_subtotal(subtotal, discount_category, discount_type, disco
     new, it is SalesTransaction.grand_total's existing logic, relocated.
     """
     subtotal = subtotal or Decimal("0.00")
-    if not discount_amount or not discount_category:
-        return subtotal
-    if discount_type == DiscountType.PERCENT:
-        discount_value = (subtotal * (discount_amount / Decimal("100"))).quantize(Decimal("0.01"))
+    return subtotal - _discount_value(subtotal, discount_category, discount_type, discount_amount)
+
+
+def _toggled_revenue_from_row(
+    subtotal,
+    units,
+    discount_category,
+    discount_type,
+    discount_amount,
+    exclude_discounts,
+    exclude_vat,
+    vat_divisor,
+):
+    """The discount/VAT-toggle-aware revenue calculation for a single
+    transaction, operating on an already-SQL-aggregated (subtotal,
+    units) pair -- scoped by the caller's own annotate() to either every
+    item or catalog-only items, matching whichever include_additional_sales
+    means for that call -- instead of a transaction's full list of
+    SalesItem objects.
+
+    subtotal is None exactly when include_additional_sales=False
+    stripped every item this transaction had, leaving nothing to count.
+    This is deliberately distinct from a real Decimal("0.00") subtotal
+    (items are present but happen to sum to zero), which must still
+    count as a real, zero-revenue order -- using `subtotal is None`
+    rather than `not subtotal` is what keeps that distinction intact
+    here.
+
+    Returns (amount, units): the toggle-aware revenue value and the
+    unit count for this transaction, or (None, 0) when there was
+    nothing left to count."""
+    if subtotal is None:
+        return None, 0
+
+    if exclude_discounts:
+        amount = subtotal
     else:
-        discount_value = discount_amount
-    return subtotal - min(discount_value, subtotal)
+        amount = subtotal - _discount_value(
+            subtotal, discount_category, discount_type, discount_amount
+        )
+
+    if exclude_vat:
+        amount = amount / vat_divisor
+
+    return amount, units or 0
 
 
 def _exclude_forecast_bot_transactions(qs, cashier_lookup="cashier__username"):
@@ -293,7 +351,12 @@ def get_weekly_sales_trend(branch=None, weeks=8):
     timezone.now() -- see that helper's docstring. Without this, a
     batch-only branch (Alangilan) whose last upload is more than `weeks`
     old would show a chart of entirely-empty weeks even though it has
-    real recent (for that branch) weekly data to plot."""
+    real recent (for that branch) weekly data to plot.
+
+    Aggregates each transaction's subtotal via one SQL SUM() (annotate)
+    per week rather than fetching every SalesTransaction/SalesItem as a
+    full ORM object -- see _grand_total_from_subtotal's docstring for
+    why."""
     now = _trailing_window_anchor(branch)
     trend = []
     for week_offset in range(weeks - 1, -1, -1):
@@ -308,9 +371,30 @@ def get_weekly_sales_trend(branch=None, weeks=8):
         transactions = _exclude_synthetic_transactions(transactions)
         if branch is not None:
             transactions = transactions.filter(branch=branch)
-        transactions = transactions.prefetch_related("items")
 
-        revenue = sum((txn.grand_total for txn in transactions), Decimal("0.00"))
+        rows = transactions.annotate(
+            subtotal=Sum(
+                F("items__quantity") * F("items__unit_price"), output_field=_SUBTOTAL_OUTPUT_FIELD
+            )
+        ).values(
+            "subtotal",
+            "transaction_discount_category",
+            "transaction_discount_type",
+            "transaction_discount_amount",
+        )
+
+        revenue = sum(
+            (
+                _grand_total_from_subtotal(
+                    r["subtotal"],
+                    r["transaction_discount_category"],
+                    r["transaction_discount_type"],
+                    r["transaction_discount_amount"],
+                )
+                for r in rows
+            ),
+            Decimal("0.00"),
+        )
         trend.append({"week_label": week_start.strftime("%b %d"), "revenue": float(revenue)})
 
     return trend
@@ -477,7 +561,15 @@ def get_weekly_sales_trend_by_branch(weeks=8):
     get_weekly_sales_trend instead. Same discount-aware grand_total
     revenue calculation as get_weekly_sales_trend -- see that
     function's docstring and get_sales_summary's for why a raw
-    SalesItem SUM() is wrong here."""
+    SalesItem SUM() is wrong here.
+
+    Aggregates each transaction's subtotal via one SQL SUM() (annotate)
+    per branch per week rather than fetching every SalesTransaction/
+    SalesItem as a full ORM object -- see _grand_total_from_subtotal's
+    docstring for why; this is the single largest contributor to
+    Dashboard Home's stress-test slowdown (2026-11-29 benchmark
+    follow-up: ~49% of the page's own cost at realistic volume, before
+    this fix)."""
     from apps.accounts.models import Branch
 
     now = timezone.now()
@@ -497,10 +589,32 @@ def get_weekly_sales_trend_by_branch(weeks=8):
                 completed_at__gte=week_start,
                 completed_at__lt=week_end,
             )
-            branch_transactions = _exclude_synthetic_transactions(
-                branch_transactions
-            ).prefetch_related("items")
-            revenue = sum((txn.grand_total for txn in branch_transactions), Decimal("0.00"))
+            branch_transactions = _exclude_synthetic_transactions(branch_transactions)
+
+            rows = branch_transactions.annotate(
+                subtotal=Sum(
+                    F("items__quantity") * F("items__unit_price"),
+                    output_field=_SUBTOTAL_OUTPUT_FIELD,
+                )
+            ).values(
+                "subtotal",
+                "transaction_discount_category",
+                "transaction_discount_type",
+                "transaction_discount_amount",
+            )
+
+            revenue = sum(
+                (
+                    _grand_total_from_subtotal(
+                        r["subtotal"],
+                        r["transaction_discount_category"],
+                        r["transaction_discount_type"],
+                        r["transaction_discount_amount"],
+                    )
+                    for r in rows
+                ),
+                Decimal("0.00"),
+            )
             per_branch_revenue[b.pk].append(float(revenue))
 
     return {
@@ -537,61 +651,6 @@ def _current_month_window():
     return start_of_month, now
 
 
-def _toggled_transaction_revenue(
-    txn, items, include_additional_sales, exclude_discounts, exclude_vat, vat_divisor
-):
-    """The one piece of math get_branch_performance and get_sales_
-    summary_with_toggles must share, so a per-branch card and the Total
-    Revenue KPI can never silently diverge on the exact same toggle
-    state (client review, 2026-11-10 -- before this helper existed,
-    get_branch_performance always used the untoggled grand_total
-    regardless of which toggles were on, while this function's own
-    inline copy of the same math applied them; flipping a toggle moved
-    Total Revenue but left every Branch Performance card completely
-    unchanged).
-
-    Also fixes a precision mismatch the old inline copy had: it
-    computed a PERCENT transaction-wide discount's value without
-    quantize()ing it to 2 decimal places the way SalesTransaction.
-    transaction_discount_value already does for grand_total -- a tiny
-    (sub-centavo) rounding difference that could otherwise compound
-    across many transactions. Quantizing here keeps this path
-    numerically identical to grand_total whenever no toggle actually
-    changes anything.
-
-    Returns (amount, counted_items) for one COMPLETED transaction, or
-    (None, []) when include_additional_sales=False strips every item
-    this transaction had (nothing left to count). `items` must already
-    be this transaction's full item list (so callers can prefetch once
-    and reuse it for their own units_sold tally)."""
-    if not include_additional_sales:
-        items = [i for i in items if i.product_id is not None]
-    if not items:
-        return None, []
-
-    subtotal = sum((i.subtotal for i in items), Decimal("0.00"))
-
-    if exclude_discounts:
-        amount = subtotal
-    else:
-        if txn.transaction_discount_amount and txn.transaction_discount_category:
-            if txn.transaction_discount_type == "PERCENT":
-                discount_value = (
-                    subtotal * (txn.transaction_discount_amount / Decimal("100"))
-                ).quantize(Decimal("0.01"))
-            else:
-                discount_value = txn.transaction_discount_amount
-            discount_value = min(discount_value, subtotal)
-        else:
-            discount_value = Decimal("0.00")
-        amount = subtotal - discount_value
-
-    if exclude_vat:
-        amount = amount / vat_divisor
-
-    return amount, items
-
-
 def get_branch_performance(
     include_additional_sales=True, exclude_discounts=False, exclude_vat=False
 ):
@@ -599,7 +658,7 @@ def get_branch_performance(
     Branch Performance cards (Fig. 3-19's three branch cards), for the
     current calendar month (see _current_month_window) and honoring the
     same three Total Revenue toggles get_sales_summary_with_toggles
-    does -- see _toggled_transaction_revenue's own docstring for why
+    does -- see _toggled_revenue_from_row's own docstring for why
     both must share this exact calculation.
 
     NOTE: the reference design's third figure is labeled "Production",
@@ -609,6 +668,12 @@ def get_branch_performance(
     production batch can't honestly be attributed to one branch). Rather
     than invent a number, Units Sold is used as the real,
     per-branch-derivable substitute for that third figure.
+
+    Aggregates each transaction's subtotal/units via SQL SUM() (annotate)
+    rather than fetching every SalesTransaction/SalesItem as a full ORM
+    object -- see _toggled_revenue_from_row's docstring for why two
+    separate (all-items vs. catalog-only) aggregates are computed, to
+    honor include_additional_sales without needing the items themselves.
     """
     from apps.accounts.models import Branch
 
@@ -621,16 +686,43 @@ def get_branch_performance(
         transactions = SalesTransaction.objects.filter(
             branch=branch, status=SalesTransaction.Status.COMPLETED, completed_at__gte=since
         )
-        transactions = _exclude_synthetic_transactions(transactions).prefetch_related("items")
+        transactions = _exclude_synthetic_transactions(transactions)
+
+        rows = transactions.annotate(
+            subtotal_all=Sum(
+                F("items__quantity") * F("items__unit_price"), output_field=_SUBTOTAL_OUTPUT_FIELD
+            ),
+            units_all=Sum("items__quantity"),
+            subtotal_catalog=Sum(
+                F("items__quantity") * F("items__unit_price"),
+                filter=Q(items__product_id__isnull=False),
+                output_field=_SUBTOTAL_OUTPUT_FIELD,
+            ),
+            units_catalog=Sum("items__quantity", filter=Q(items__product_id__isnull=False)),
+        ).values(
+            "subtotal_all",
+            "units_all",
+            "subtotal_catalog",
+            "units_catalog",
+            "transaction_discount_category",
+            "transaction_discount_type",
+            "transaction_discount_amount",
+        )
 
         revenue = Decimal("0.00")
         units_sold = 0
         orders = 0
-        for txn in transactions:
-            amount, counted_items = _toggled_transaction_revenue(
-                txn,
-                list(txn.items.all()),
-                include_additional_sales,
+        for row in rows:
+            if include_additional_sales:
+                subtotal, units = row["subtotal_all"], row["units_all"]
+            else:
+                subtotal, units = row["subtotal_catalog"], row["units_catalog"]
+            amount, counted_units = _toggled_revenue_from_row(
+                subtotal,
+                units,
+                row["transaction_discount_category"],
+                row["transaction_discount_type"],
+                row["transaction_discount_amount"],
                 exclude_discounts,
                 exclude_vat,
                 vat_divisor,
@@ -638,7 +730,7 @@ def get_branch_performance(
             if amount is None:
                 continue
             revenue += amount
-            units_sold += sum(i.quantity for i in counted_items)
+            units_sold += counted_units
             orders += 1
 
         results.append(
@@ -694,7 +786,7 @@ def get_sales_summary_with_toggles(
     toggle combination, is to make Total Revenue BE that sum by
     construction instead of trusting two separate calculations to agree.
     A specific branch still resolves to its own single-branch
-    calculation via _toggled_transaction_revenue, unchanged in spirit
+    calculation via _toggled_revenue_from_row, unchanged in spirit
     from before.
     """
     since, until = _current_month_window()
@@ -718,16 +810,43 @@ def get_sales_summary_with_toggles(
             completed_at__gte=since,
             branch=branch,
         )
-        transactions = _exclude_synthetic_transactions(transactions).prefetch_related("items")
+        transactions = _exclude_synthetic_transactions(transactions)
+
+        rows = transactions.annotate(
+            subtotal_all=Sum(
+                F("items__quantity") * F("items__unit_price"), output_field=_SUBTOTAL_OUTPUT_FIELD
+            ),
+            units_all=Sum("items__quantity"),
+            subtotal_catalog=Sum(
+                F("items__quantity") * F("items__unit_price"),
+                filter=Q(items__product_id__isnull=False),
+                output_field=_SUBTOTAL_OUTPUT_FIELD,
+            ),
+            units_catalog=Sum("items__quantity", filter=Q(items__product_id__isnull=False)),
+        ).values(
+            "subtotal_all",
+            "units_all",
+            "subtotal_catalog",
+            "units_catalog",
+            "transaction_discount_category",
+            "transaction_discount_type",
+            "transaction_discount_amount",
+        )
 
         total_revenue = Decimal("0.00")
         total_units_sold = 0
         total_transactions = 0
-        for txn in transactions:
-            amount, counted_items = _toggled_transaction_revenue(
-                txn,
-                list(txn.items.all()),
-                include_additional_sales,
+        for row in rows:
+            if include_additional_sales:
+                subtotal, units = row["subtotal_all"], row["units_all"]
+            else:
+                subtotal, units = row["subtotal_catalog"], row["units_catalog"]
+            amount, counted_units = _toggled_revenue_from_row(
+                subtotal,
+                units,
+                row["transaction_discount_category"],
+                row["transaction_discount_type"],
+                row["transaction_discount_amount"],
                 exclude_discounts,
                 exclude_vat,
                 vat_divisor,
@@ -735,7 +854,7 @@ def get_sales_summary_with_toggles(
             if amount is None:
                 continue
             total_revenue += amount
-            total_units_sold += sum(i.quantity for i in counted_items)
+            total_units_sold += counted_units
             total_transactions += 1
 
     average_daily_revenue = (total_revenue / days_elapsed) if days_elapsed else Decimal("0.00")

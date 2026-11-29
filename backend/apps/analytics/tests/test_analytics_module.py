@@ -21,6 +21,7 @@ from apps.inventory.models import Product
 from conftest import verify_otp_for_client
 from apps.pos.models import SalesItem, SalesTransaction
 from apps.production.models import IngredientUsage, ProductionRecord
+from apps.system_config.models import BusinessSettings
 
 pytestmark = pytest.mark.django_db
 
@@ -422,6 +423,122 @@ class TestSalesSummaryAndTrendQueryCount:
         self._sell(branch, cashier, latte, 25)
         with CaptureQueriesContext(connection) as ctx_many:
             services.get_sales_trend(branch=branch, days=7)
+
+        assert len(ctx_many.captured_queries) == baseline_queries
+
+
+class TestWeeklySalesTrendQueryCount:
+    """Regression tests for the 2026-11-29 Dashboard Home follow-up fix:
+    get_weekly_sales_trend/get_weekly_sales_trend_by_branch/
+    get_branch_performance/get_sales_summary_with_toggles used to fetch
+    every matching SalesTransaction as a full ORM object via
+    prefetch_related("items") and loop over txn.grand_total in Python --
+    local per-function profiling at realistic stress-test volume
+    (2026-11-29) found get_weekly_sales_trend_by_branch alone responsible
+    for ~49% of Dashboard Home's own cost, with get_branch_performance
+    and get_sales_summary_with_toggles sharing the same unfixed pattern.
+    All four now annotate each transaction's subtotal/units via SQL
+    SUM() instead. These tests lock in that each function issues a
+    small, constant number of queries regardless of how many
+    transactions match -- the whole point of the rewrite -- using a
+    per-transaction discount so the exact same revenue-calculation code
+    path this fixture exercises is the one these counts cover."""
+
+    def _sell(self, branch, cashier, latte, count):
+        for _ in range(count):
+            _completed_sale_with_discount(
+                branch,
+                cashier,
+                latte,
+                quantity=2,
+                unit_price="125.00",
+                discount_category="SC2",
+                discount_type="PERCENT",
+                discount_amount="20",
+            )
+
+    def test_get_weekly_sales_trend_query_count_does_not_scale_with_transaction_count(
+        self, branch, cashier, latte
+    ):
+        self._sell(branch, cashier, latte, 3)
+        with CaptureQueriesContext(connection) as ctx_few:
+            services.get_weekly_sales_trend(branch=branch, weeks=4)
+        baseline_queries = len(ctx_few.captured_queries)
+
+        self._sell(branch, cashier, latte, 25)
+        with CaptureQueriesContext(connection) as ctx_many:
+            services.get_weekly_sales_trend(branch=branch, weeks=4)
+
+        assert len(ctx_many.captured_queries) == baseline_queries
+
+    def test_get_weekly_sales_trend_by_branch_query_count_does_not_scale_with_transaction_count(
+        self, branch, cashier, latte
+    ):
+        self._sell(branch, cashier, latte, 3)
+        with CaptureQueriesContext(connection) as ctx_few:
+            services.get_weekly_sales_trend_by_branch(weeks=4)
+        baseline_queries = len(ctx_few.captured_queries)
+
+        self._sell(branch, cashier, latte, 25)
+        with CaptureQueriesContext(connection) as ctx_many:
+            services.get_weekly_sales_trend_by_branch(weeks=4)
+
+        assert len(ctx_many.captured_queries) == baseline_queries
+
+    def test_get_branch_performance_query_count_does_not_scale_with_transaction_count(
+        self, branch, cashier, latte
+    ):
+        # Pre-warm the BusinessSettings singleton row: get_or_create()'s
+        # first-ever call issues extra queries to create it, which would
+        # otherwise make the "few transactions" baseline capture look
+        # artificially more expensive than the "many transactions" run.
+        BusinessSettings.load()
+        self._sell(branch, cashier, latte, 3)
+        with CaptureQueriesContext(connection) as ctx_few:
+            services.get_branch_performance()
+        baseline_queries = len(ctx_few.captured_queries)
+
+        self._sell(branch, cashier, latte, 25)
+        with CaptureQueriesContext(connection) as ctx_many:
+            services.get_branch_performance()
+
+        assert len(ctx_many.captured_queries) == baseline_queries
+
+    def test_get_sales_summary_with_toggles_query_count_does_not_scale_with_transaction_count(
+        self, branch, cashier, latte
+    ):
+        # Pre-warm the BusinessSettings singleton row -- see the same
+        # comment in test_get_branch_performance_query_count_... above.
+        BusinessSettings.load()
+        self._sell(branch, cashier, latte, 3)
+        with CaptureQueriesContext(connection) as ctx_few:
+            services.get_sales_summary_with_toggles(branch=branch)
+        baseline_queries = len(ctx_few.captured_queries)
+
+        self._sell(branch, cashier, latte, 25)
+        with CaptureQueriesContext(connection) as ctx_many:
+            services.get_sales_summary_with_toggles(branch=branch)
+
+        assert len(ctx_many.captured_queries) == baseline_queries
+
+    def test_get_sales_summary_with_toggles_all_branches_query_count_does_not_scale(
+        self, branch, cashier, latte
+    ):
+        """branch=None ("All Branches") delegates to
+        get_branch_performance's own rows rather than running a second
+        independent query -- this should scale with the number of
+        BRANCHES, not the number of transactions."""
+        # Pre-warm the BusinessSettings singleton row -- see the same
+        # comment in test_get_branch_performance_query_count_... above.
+        BusinessSettings.load()
+        self._sell(branch, cashier, latte, 3)
+        with CaptureQueriesContext(connection) as ctx_few:
+            services.get_sales_summary_with_toggles(branch=None)
+        baseline_queries = len(ctx_few.captured_queries)
+
+        self._sell(branch, cashier, latte, 25)
+        with CaptureQueriesContext(connection) as ctx_many:
+            services.get_sales_summary_with_toggles(branch=None)
 
         assert len(ctx_many.captured_queries) == baseline_queries
 
