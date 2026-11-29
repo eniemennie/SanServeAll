@@ -62,8 +62,16 @@ DATABASES = {
             # (the scheduler's nightly jobs vs. normal page views)
             # instead of blocking each other -- SQLite's default
             # rollback-journal mode locks the whole database for any
-            # write.
-            "init_command": "PRAGMA journal_mode=WAL;",
+            # write. cache_size: Dashboard Home stress-test benchmark
+            # follow-up (2026-11-29) -- SQLite's bare default cache_size
+            # (-2000, ~2MB) forced near-constant disk re-reads against a
+            # 78MB+ stress-test database, confirmed live on a real
+            # machine to be the actual remaining bottleneck (not
+            # application code): raising this to ~195MB cut Dashboard
+            # Home's stress-test wall-clock time from 23,912.1ms to
+            # 712.8ms (a ~33x improvement) with no change to any query
+            # or result.
+            "init_command": "PRAGMA journal_mode=WAL; PRAGMA cache_size=-200000;",
             # Django's sqlite3 backend defaults to a 5-second busy
             # timeout -- bumped here since this now serves real
             # concurrent traffic (POS, the scheduler, dashboard views),

@@ -31,7 +31,16 @@ DATABASES = {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": str(_sqlite_path),
         "OPTIONS": {
-            "init_command": "PRAGMA journal_mode=WAL;",
+            # journal_mode=WAL: see the comment above. cache_size: Dashboard
+            # Home stress-test benchmark follow-up (2026-11-29) -- SQLite's
+            # bare default cache_size (-2000, ~2MB) forced near-constant
+            # disk re-reads against a 78MB+ stress-test database, confirmed
+            # live on a real machine to be the actual remaining bottleneck
+            # (not application code): raising this to ~195MB cut Dashboard
+            # Home's stress-test wall-clock time from 23,912.1ms to
+            # 712.8ms (a ~33x improvement) with no change to any query or
+            # result.
+            "init_command": "PRAGMA journal_mode=WAL; PRAGMA cache_size=-200000;",
             "timeout": 20,
         },
     }
