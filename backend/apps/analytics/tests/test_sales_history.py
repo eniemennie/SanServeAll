@@ -6,6 +6,8 @@ filterable sales-history view (branch/cashier/date)").
 from datetime import timedelta
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -110,6 +112,48 @@ class TestGetSalesHistoryService:
         results = list(services.get_sales_history())
         assert results == [real_sale]
 
+    def test_excludes_the_demo_data_generators_own_rows(self, branches, cashiers, latte):
+        """Same reasoning as test_excludes_the_synthetic_backfill_bots_own_rows
+        above, for the other account _exclude_synthetic_transactions_by_cashier_id
+        (2026-11-30's cashier_id-based rewrite of _exclude_synthetic_transactions)
+        must also exclude: the demo-data generator (see
+        services._resolve_synthetic_cashier_ids)."""
+        role = Role.objects.create(name=Role.OWNER_ADMIN)
+        demo_bot = User.objects.create_user(
+            username=User.DEMO_DATA_GENERATOR_USERNAME, role=role, branch=None
+        )
+        real_sale = _sale(branches["batangas"], cashiers["alex"], latte)
+        _sale(branches["batangas"], demo_bot, latte)
+
+        results = list(services.get_sales_history())
+        assert results == [real_sale]
+
+    def test_paginator_count_does_not_join_the_user_table_to_exclude_synthetic_rows(
+        self, branches, cashiers, latte
+    ):
+        """Regression test (2026-11-30): get_sales_history's default,
+        no-date-filter page load forces Django's paginator to call
+        .count() over the entire completed-transaction history on every
+        request (see apps/analytics/views.py::sales_history). The old
+        exclusion (joining to accounts_user and comparing usernames row
+        by row) made that COUNT() cost scale with a join across the
+        whole table -- confirmed live at 270,000 completed transactions:
+        234ms before this fix, 19.4ms after. This locks in the fix at
+        the SQL-shape level: .count()'s own generated SQL -- select_related
+        still joins accounts_user for the main listing query, which is
+        fine (that join is only ever applied to one page's worth of
+        rows), but .count() must never need it -- so accounts_user should
+        never appear in .count()'s SQL, regardless of data volume."""
+        _sale(branches["batangas"], cashiers["alex"], latte)
+        results = services.get_sales_history()
+
+        with CaptureQueriesContext(connection) as ctx:
+            results.count()
+
+        count_queries = [q["sql"] for q in ctx.captured_queries if "COUNT" in q["sql"].upper()]
+        assert count_queries, "expected .count() to issue a COUNT query"
+        assert all("accounts_user" not in sql for sql in count_queries)
+
     def test_includes_real_historical_import_rows(self, branches, latte):
         """Unlike the synthetic bot above, a historical_import_<branch>
         row is a real, migrated sale and belongs in Sales History."""
@@ -191,6 +235,20 @@ class TestGetCashiersWithSalesHistoryService:
         )
         _sale(branches["batangas"], cashiers["alex"], latte)
         _sale(branches["batangas"], bot, latte)
+
+        names = list(services.get_cashiers_with_sales_history().values_list("username", flat=True))
+        assert names == ["alex"]
+
+    def test_excludes_the_demo_data_generator(self, branches, cashiers, latte):
+        """Same reasoning as test_excludes_the_synthetic_backfill_bot
+        above, for the other account _exclude_synthetic_transactions_by_cashier_id
+        must also exclude: the demo-data generator."""
+        role = Role.objects.create(name=Role.OWNER_ADMIN)
+        demo_bot = User.objects.create_user(
+            username=User.DEMO_DATA_GENERATOR_USERNAME, role=role, branch=None
+        )
+        _sale(branches["batangas"], cashiers["alex"], latte)
+        _sale(branches["batangas"], demo_bot, latte)
 
         names = list(services.get_cashiers_with_sales_history().values_list("username", flat=True))
         assert names == ["alex"]

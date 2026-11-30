@@ -33,3 +33,4 @@ desktop.ini
 # their own, already excluded from git the same way).
 backend/scripts/sample_data_manifest.json
 backend/scripts/synthetic_backfill_manifest.json
+backend/scripts/stress_test_data_manifest.json
