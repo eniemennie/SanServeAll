@@ -161,10 +161,31 @@ class User(AbstractUser):
     #   under realistic volume -- excluding it would make the benchmark
     #   measure the real, tiny dataset instead. Meant to be fully removed
     #   via scripts/remove_stress_test_data.py once benchmarking is done.
+    # - RECENT_GAP_BACKFILL_USERNAME: a fifth kind (demonstration-readiness
+    #   request, 2026-12-09), deliberately different from all four above.
+    #   scripts/backfill_recent_operations_gap.py attributes synthetic
+    #   sales + production it generates for a configurable RECENT date
+    #   range (default: Dec 1, 2026 through today) -- a gap after real
+    #   operational tracking was already fully live, unlike
+    #   DEMO_DATA_GENERATOR_USERNAME's pre-tracking-era gap. Since the
+    #   whole point is making Sales & Revenue, the Dashboard, Sales
+    #   History, and Holt-Winters Forecasting all show meaningful recent
+    #   data for a demo, these rows ARE counted in every report/dashboard
+    #   total (no _exclude_*-style filtering anywhere -- see
+    #   apps.analytics.services, which only ever excludes
+    #   SYNTHETIC_BACKFILL_BOT_USERNAME/DEMO_DATA_GENERATOR_USERNAME by
+    #   name), same as STRESS_TEST_GENERATOR_USERNAME -- but UNLIKE that
+    #   one, this IS meant to persist in the shared production database
+    #   and to be removed deliberately (scripts/
+    #   remove_recent_operations_gap_backfill.py) once real data for the
+    #   same period exists, not automatically scrubbed after a benchmark.
+    #   Quietly labeled (see display_name below) so it's never mistaken
+    #   for a real cashier or commissary staff entry.
     SYNTHETIC_BACKFILL_BOT_USERNAME = "synthetic_backfill_bot"
     HISTORICAL_IMPORT_USERNAME_PREFIX = "historical_import_"
     DEMO_DATA_GENERATOR_USERNAME = "demo_data_generator"
     STRESS_TEST_GENERATOR_USERNAME = "stress_test_generator"
+    RECENT_GAP_BACKFILL_USERNAME = "recent_gap_backfill"
 
     role = models.ForeignKey(
         Role,
@@ -227,6 +248,14 @@ class User(AbstractUser):
         return self.username == self.STRESS_TEST_GENERATOR_USERNAME
 
     @property
+    def is_recent_gap_backfill_account(self) -> bool:
+        """True only for the single dedicated identity
+        scripts/backfill_recent_operations_gap.py attributes its
+        synthetic recent-window sales/production to. See the
+        RECENT_GAP_BACKFILL_USERNAME comment above."""
+        return self.username == self.RECENT_GAP_BACKFILL_USERNAME
+
+    @property
     def display_name(self) -> str:
         """A report should never show a bare login-style username as if
         it were a cashier's name. Real users: unchanged (full name, or
@@ -241,11 +270,17 @@ class User(AbstractUser):
         label -- unlike the synthetic bot, this one IS meant to surface
         in a few specific places (see apps.analytics.services'
         _exclude_demo_data_transactions), so its label needs to read
-        naturally inline next to real names, not as a long disclaimer."""
+        naturally inline next to real names, not as a long disclaimer.
+        The recent-gap-backfill account: a plain "Backfill" label --
+        like the demo-data account, this one IS meant to surface
+        everywhere (it counts in every report total), so it needs a
+        short, natural-reading inline label too, not a disclaimer."""
         if self.is_historical_import_account:
             return "Imported"
         if self.is_demo_data_account:
             return "Demo"
+        if self.is_recent_gap_backfill_account:
+            return "Backfill"
         if self.is_synthetic_backfill_account:
             return "Synthetic (forecast only)"
         if self.is_stress_test_account:

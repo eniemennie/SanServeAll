@@ -143,6 +143,18 @@ class TestUser:
         )
         assert bot.display_name == "Synthetic (forecast only)"
 
+    def test_display_name_for_the_recent_gap_backfill_account_is_backfill(self):
+        """Unlike the synthetic bot, this one is meant to surface inline
+        in every report -- see scripts/backfill_recent_operations_gap.py
+        -- so it needs a short, natural-reading label, not a disclaimer."""
+        role = Role.objects.create(name=Role.OWNER_ADMIN)
+        backfill_user = User.objects.create_user(
+            username="recent_gap_backfill",
+            role=role,
+            first_name="Recent Gap Backfill (not a real staff account)",
+        )
+        assert backfill_user.display_name == "Backfill"
+
 
 class TestCashierPIN:
     def test_set_pin_stores_a_hash_not_plaintext(self):
