@@ -37,6 +37,15 @@ class Forecast(models.Model):
     # since the ratio would be undefined -- see
     # forecast_model._compute_holdout_errors for the full reasoning.
     nmae = models.FloatField(null=True, blank=True)
+    # MAE/NMAE of the naive 14-day-average method over the exact same
+    # train/holdout split used for `mae`/`nmae` above -- the baseline
+    # Holt-Winters is meant to improve on (Revision #69, adviser's final
+    # review: "Compare Holt-Winters against the existing naive
+    # forecasting method using the same products and historical testing
+    # periods. Report whether Holt-Winters provides a measurable
+    # improvement."). Null under the same conditions as mae/nmae.
+    naive_mae = models.FloatField(null=True, blank=True)
+    naive_nmae = models.FloatField(null=True, blank=True)
     generated_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
