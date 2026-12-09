@@ -22,15 +22,25 @@ surfaces, so it is never mistaken for a real cashier or commissary staff
 entry.
 
 WHAT THIS CREATES, all attributed to one dedicated identity:
-  - SalesTransaction + SalesItem rows, one native-POS-style completed
-    sale per (eligible product, branch) pair per day in the gap window,
-    run through the REAL apps.pos.services.complete_sale_payment -- so
-    the real-time inventory deduction hook fires exactly as it would for
-    an ordinary sale (including the existing, deliberate skip for the
-    KaHero-fed branch -- see that function's own "is_kahero_branch"
-    check -- so Alangilan's Inventory Movement/stock genuinely is NOT
-    touched by this script even though it IS included for sales/revenue,
-    matching how that branch actually reconciles inventory).
+  - SalesTransaction + SalesItem rows -- one native-POS-style completed,
+    multi-item ORDER at a time (not one transaction per product), with
+    the number of orders per branch per day scaled from that branch's
+    own real recent daily order count, and each order's 1-3 items drawn
+    from that branch's own eligible products weighted by their real
+    recent relative popularity (not one independent per-product coin
+    flip per day -- an earlier version of this script did that, and on
+    this system's real per-SKU sales volume it produced a barely-there
+    handful of transactions across the whole window; basing volume on
+    real ORDER counts instead, with item choice merely weighted by
+    per-product popularity, keeps it just as honestly scaled while
+    actually looking like a day of real trading). Run through the REAL
+    apps.pos.services.complete_sale_payment -- so the real-time
+    inventory deduction hook fires exactly as it would for an ordinary
+    sale (including the existing, deliberate skip for the KaHero-fed
+    branch -- see that function's own "is_kahero_branch" check -- so
+    Alangilan's Inventory Movement/stock genuinely is NOT touched by
+    this script even though it IS included for sales/revenue, matching
+    how that branch actually reconciles inventory).
   - ProductionRecord + IngredientUsage rows at the commissary, one per
     eligible product per day, run through the REAL
     apps.production.services.record_production -- so commissary
@@ -47,10 +57,16 @@ gap starts), never hardcoded, and excluding every other synthetic
 identity already in this system (the demo-data account, the forecast
 bot, the stress-test generator) so one synthetic layer never scales
 itself from another:
-  - Eligible (product, branch) sales pairs: any pair with at least one
-    real COMPLETED sale with a real product attached in the lookback
-    window. A pair the live system has never actually sold has no real
-    rate to scale from, so it is skipped (reported at the end).
+  - Order volume per branch per day: that branch's own real recent daily
+    COMPLETED-order count (find_real_daily_order_rate) -- not any single
+    product's rate. This is what actually sets how many transactions get
+    created; a branch with no real recent orders gets none here either.
+  - Basket composition: each order's 1-3 items are drawn from that
+    branch's eligible (product, branch) pairs (any pair with at least
+    one real COMPLETED sale with a real product attached in the
+    lookback window), weighted by each pair's own real recent relative
+    popularity -- a real best-seller is more likely to end up in a
+    synthesized basket, but is not guaranteed its own fixed daily count.
   - Eligible commissary products: any active FINISHED_GOOD product with
     at least one real COMPLETED ProductionRecord in the lookback window,
     scaled using that product's own real recent pass rate and material
@@ -108,7 +124,7 @@ if not django.apps.apps.ready:
 
 import random  # noqa: E402
 
-from django.db.models import Max, Sum  # noqa: E402
+from django.db.models import Count, Max, Sum  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
 from apps.accounts.models import Branch, Role, User  # noqa: E402
@@ -181,7 +197,11 @@ def find_eligible_sales_pairs(lookback_start, gap_start):
     """Real (non-synthetic) COMPLETED SalesItem rows with a real product
     attached, in the trailing lookback window just before the gap --
     grouped by (product, branch), each pair's real recent daily average
-    units sold."""
+    units sold. Used only as a RELATIVE popularity weight for basket
+    composition (see find_real_daily_order_rate for what actually sets
+    order volume) -- a product that real customers buy 3x as often as
+    another is 3x as likely to end up in a synthesized basket, not
+    guaranteed to appear in exactly 3 transactions a day on its own."""
     days = max(1, (gap_start - lookback_start).days)
     items = SalesItem.objects.filter(
         product__isnull=False,
@@ -198,6 +218,27 @@ def find_eligible_sales_pairs(lookback_start, gap_start):
         )
         for row in grouped
     }
+
+
+def find_real_daily_order_rate(lookback_start, gap_start):
+    """Real (non-synthetic) COMPLETED SalesTransaction count per branch
+    in the trailing lookback window -- the actual real recent ORDER
+    volume, independent of which products those orders happened to
+    contain. This, not any single product's own rate, is what sets how
+    many baskets get synthesized per branch per day (see module
+    docstring)."""
+    days = max(1, (gap_start - lookback_start).days)
+    counts = (
+        SalesTransaction.objects.filter(
+            status=SalesTransaction.Status.COMPLETED,
+            completed_at__date__gte=lookback_start,
+            completed_at__date__lt=gap_start,
+        )
+        .exclude(cashier__username__in=OTHER_SYNTHETIC_USERNAMES + [BACKFILL_USERNAME])
+        .values("branch_id")
+        .annotate(total_orders=Count("id"))
+    )
+    return {row["branch_id"]: Decimal(row["total_orders"]) / Decimal(days) for row in counts}
 
 
 def find_eligible_production(lookback_start, gap_start):
@@ -277,18 +318,31 @@ def _daterange(start, end):
         current += timedelta(days=1)
 
 
-def _create_backfill_sale(backfill_user, branch, product, quantity, when):
-    """Goes through the real draft -> payment flow, same as the live
-    POS, so the real-time inventory deduction hook fires exactly as it
-    would for an ordinary sale (including its own existing skip for a
-    KaHero-fed branch). Captures exactly which InventoryTransaction rows
-    this one call created (by pk floor immediately before/after --
-    single-threaded script, same precedent as
+def _choose_basket_items(eligible_products, weights, item_count):
+    """Picks item_count products for one synthesized order, weighted by
+    each product's own real recent relative popularity (see
+    find_eligible_sales_pairs) -- not a uniform random pick, so a real
+    best-seller is still a best-seller in the synthesized baskets too.
+    Falls back to a uniform pick if every weight is zero/missing."""
+    if not any(weights):
+        weights = [1] * len(eligible_products)
+    return random.choices(eligible_products, weights=weights, k=item_count)
+
+
+def _create_backfill_sale(backfill_user, branch, items, when):
+    """items: a list of (Product, quantity) -- one multi-item order, same
+    shape a real cashier rings up. Goes through the real draft -> payment
+    flow, same as the live POS, so the real-time inventory deduction hook
+    fires exactly as it would for an ordinary sale (including its own
+    existing skip for a KaHero-fed branch). Captures exactly which
+    InventoryTransaction rows this one call created (by pk floor
+    immediately before/after -- single-threaded script, same precedent as
     seed_sample_operations_data.py's own _run_weekly_replenishment), so
     scripts/remove_recent_operations_gap_backfill.py can reverse exactly
     these deltas later, not guess at it from movement_type/timestamp."""
     draft = pos_services.get_or_create_draft_transaction(backfill_user, branch)
-    pos_services.add_catalog_item(draft, product.pk, quantity=quantity)
+    for product, quantity in items:
+        pos_services.add_catalog_item(draft, product.pk, quantity=quantity)
     if not draft.items.exists():
         return None, []
     pos_services.set_dining_option(draft, SalesTransaction.DiningOption.TAKE_OUT)
@@ -346,7 +400,21 @@ def _create_backfill_production(backfill_user, product, quantity, pass_rate, mat
     return record, new_inventory_txn_pks
 
 
-def generate(sales_pairs, production_entries, days, backfill_user, dry_run):
+def _branch_baskets(branch_id, sales_pairs):
+    """This branch's own eligible (product, weight) list, pulled out of
+    the full sales_pairs dict once per branch rather than re-filtering
+    it inside the per-day loop."""
+    products = []
+    weights = []
+    for (product_id, pair_branch_id), daily_avg in sales_pairs.items():
+        if pair_branch_id != branch_id:
+            continue
+        products.append(product_id)
+        weights.append(float(daily_avg))
+    return products, weights
+
+
+def generate(sales_pairs, order_rates, production_entries, days, backfill_user, dry_run):
     """Shared by both the dry-run preview and the live path, same
     convention as generate_demo_history.py's generate(), so a dry run
     previews exactly the counts the live run will actually create."""
@@ -356,27 +424,32 @@ def generate(sales_pairs, production_entries, days, backfill_user, dry_run):
     production_pks = []
     inventory_txn_pks = []
 
+    branch_baskets = {
+        branch_id: _branch_baskets(branch_id, sales_pairs) for branch_id in order_rates
+    }
+
     for day in days:
         when = _day_timestamp(day)
 
-        for (product_id, branch_id), daily_avg in sales_pairs.items():
-            quantity = _probabilistic_quantity(daily_avg)
-            if quantity <= 0:
+        for branch_id, daily_order_rate in order_rates.items():
+            product_ids, weights = branch_baskets[branch_id]
+            if not product_ids:
                 continue
-            if dry_run:
-                sales_created += 1
-                continue
-            txn, new_it_pks = _create_backfill_sale(
-                backfill_user,
-                Branch.objects.get(pk=branch_id),
-                Product.objects.get(pk=product_id),
-                quantity,
-                when,
-            )
-            if txn is not None:
-                sales_created += 1
-                sales_pks.append(txn.pk)
-                inventory_txn_pks.extend(new_it_pks)
+            order_count = _probabilistic_quantity(daily_order_rate)
+            for _ in range(order_count):
+                item_count = random.randint(1, min(3, len(product_ids)))
+                chosen_ids = _choose_basket_items(product_ids, weights, item_count)
+                items = [(Product.objects.get(pk=pid), random.randint(1, 2)) for pid in chosen_ids]
+                if dry_run:
+                    sales_created += 1
+                    continue
+                txn, new_it_pks = _create_backfill_sale(
+                    backfill_user, Branch.objects.get(pk=branch_id), items, when
+                )
+                if txn is not None:
+                    sales_created += 1
+                    sales_pks.append(txn.pk)
+                    inventory_txn_pks.extend(new_it_pks)
 
         for entry in production_entries:
             quantity = _probabilistic_quantity(entry["daily_avg_produced"])
@@ -428,18 +501,23 @@ def run(dry_run=True, start=None, end=None, lookback_days=DEFAULT_LOOKBACK_DAYS)
     print("=" * 70)
 
     sales_pairs = find_eligible_sales_pairs(lookback_start, start)
+    order_rates = find_real_daily_order_rate(lookback_start, start)
     production_entries = find_eligible_production(lookback_start, start)
     branches = {b.pk: b for b in _sales_branches()}
     sales_pairs = {k: v for k, v in sales_pairs.items() if k[1] in branches}
+    order_rates = {k: v for k, v in order_rates.items() if k in branches}
 
-    if not sales_pairs and not production_entries:
+    if not order_rates and not production_entries:
         print("\nNo real recent sales or production history to scale from -- nothing to generate.")
         print(f"(Looked in {lookback_start} through {start}, excluding every synthetic identity.)")
         return
 
     print(f"\nEligible sales pairs ({len(sales_pairs)} product/branch combination(s)):")
-    if not sales_pairs:
-        print("  (none -- no real COMPLETED sale with a real product in the lookback window)")
+    print("Real daily order rate per branch (sets how many baskets/day get synthesized):")
+    for branch_id, rate in order_rates.items():
+        print(f"  {branches[branch_id].name}: ~{rate:.2f} order(s)/day")
+    if not order_rates:
+        print("  (none -- no real COMPLETED sale in the lookback window, for any branch)")
 
     print(f"\nEligible commissary products ({len(production_entries)}):")
     for e in production_entries:
@@ -466,7 +544,7 @@ def run(dry_run=True, start=None, end=None, lookback_days=DEFAULT_LOOKBACK_DAYS)
 
     if dry_run:
         sales_created, production_created, _, _, _ = generate(
-            sales_pairs, production_entries, days, backfill_user=None, dry_run=True
+            sales_pairs, order_rates, production_entries, days, backfill_user=None, dry_run=True
         )
         print(f"\n[DRY RUN] Would create ~{sales_created} SalesTransaction row(s)")
         print(f"[DRY RUN] Would create ~{production_created} ProductionRecord row(s)")
@@ -489,7 +567,7 @@ def run(dry_run=True, start=None, end=None, lookback_days=DEFAULT_LOOKBACK_DAYS)
 
     print("\nGenerating backfill sales + production history...")
     sales_created, production_created, sales_pks, production_pks, inventory_txn_pks = generate(
-        sales_pairs, production_entries, days, backfill_user, dry_run=False
+        sales_pairs, order_rates, production_entries, days, backfill_user, dry_run=False
     )
     print(
         f"\n  Created {sales_created} SalesTransaction row(s) and "
