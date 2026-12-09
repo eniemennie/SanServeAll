@@ -204,6 +204,7 @@
                 <div class="small mt-1">
                     {{ insight.message }}
                     {% if not insight.generated_by_ai %}<span class="text-muted">(template-generated)</span>{% endif %}
+                    <span class="text-muted">&mdash; {{ insight.generated_at|timesince }} ago{% if insight.is_stale %}, stale{% endif %}</span>
                 </div>
                 {% endfor %}
             </div>
