@@ -472,3 +472,22 @@ def get_resource_management_dashboard_data(days=30):
         )
 
     return {"consumption": consumption, "material_alerts": material_alerts}
+
+
+# The nightly insight-generation job (Week 11) refreshes AIInsight rows once
+# a day -- an insight older than one refresh cycle is flagged as "stale" so
+# it can't be mistaken for current advice after inventory/forecast values
+# have since changed (Revision #86, adviser's final review).
+INSIGHT_STALE_AFTER = datetime.timedelta(hours=24)
+
+
+def annotate_insight_staleness(insights):
+    """Sets a transient `is_stale` attribute on each AIInsight instance
+    (not stored -- staleness is relative to "now", not a fact about the
+    row itself). Returns the same list/queryset materialized as a list,
+    so templates can read `insight.is_stale` directly."""
+    insights = list(insights)
+    now = timezone.now()
+    for insight in insights:
+        insight.is_stale = (now - insight.generated_at) > INSIGHT_STALE_AFTER
+    return insights

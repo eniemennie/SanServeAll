@@ -25,11 +25,19 @@
 {% if insights %}
 <div class="mb-4">
     {% for insight in insights %}
-    <div class="jc-card p-3 mb-2 d-flex justify-content-between align-items-start" style="border-left: 4px solid var(--jc-teal);">
-        <span class="small">{{ insight.message }}</span>
-        <span class="jc-badge {% if insight.generated_by_ai %}jc-badge-adequate{% else %}jc-badge-low{% endif %} ms-2">
-            {% if insight.generated_by_ai %}AI-Generated{% else %}Template{% endif %}
-        </span>
+    <div class="jc-card p-3 mb-2" style="border-left: 4px solid var(--jc-teal);">
+        <div class="d-flex justify-content-between align-items-start">
+            <span class="small">{{ insight.message }}</span>
+            <span class="jc-badge {% if insight.generated_by_ai %}jc-badge-adequate{% else %}jc-badge-low{% endif %} ms-2">
+                {% if insight.generated_by_ai %}AI-Generated{% else %}Template{% endif %}
+            </span>
+        </div>
+        <div class="small text-muted mt-1">
+            Generated {{ insight.generated_at|date:"M j, Y g:i A" }} ({{ insight.generated_at|timesince }} ago)
+            {% if insight.is_stale %}
+            <span class="jc-badge jc-badge-low ms-1">Stale &mdash; may not reflect current inventory/forecast</span>
+            {% endif %}
+        </div>
     </div>
     {% endfor %}
 </div>

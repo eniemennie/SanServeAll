@@ -28,6 +28,10 @@ def decision_support(request):
     branch_id = request.GET.get("branch")
     branch = Branch.objects.filter(pk=branch_id).first() if branch_id else None
 
+    insights = services.annotate_insight_staleness(
+        AIInsight.objects.filter(branch=branch) if branch else AIInsight.objects.all()[:10]
+    )
+
     return render(
         request,
         "forecasting/decision_support.html",
@@ -37,9 +41,7 @@ def decision_support(request):
             "slow_moving_products": services.get_slow_moving_products(branch),
             "peak_hour": services.get_peak_hour(branch),
             "anomalies": services.detect_unusual_patterns(branch),
-            "insights": (
-                AIInsight.objects.filter(branch=branch) if branch else AIInsight.objects.all()[:10]
-            ),
+            "insights": insights,
             "branches": Branch.objects.filter(is_active=True, is_commissary=False),
             "selected_branch": branch,
         },

@@ -346,6 +346,57 @@ class TestDemandForecastLabel:
         assert result["label"] == "Medium"
 
 
+class TestAnnotateInsightStaleness:
+    """Revision #86 (adviser's final review): a cached AIInsight must be
+    clearly timestamped and flagged once it's older than one nightly
+    refresh cycle, so it can't be mistaken for current advice."""
+
+    def test_fresh_insight_is_not_flagged_stale(self, branch):
+        insight = AIInsight.objects.create(
+            branch=branch,
+            insight_type=AIInsight.InsightType.DEMAND_SUMMARY,
+            message="steady demand",
+        )
+
+        [annotated] = services.annotate_insight_staleness(
+            AIInsight.objects.filter(pk=insight.pk)
+        )
+
+        assert annotated.is_stale is False
+
+    def test_insight_older_than_24h_is_flagged_stale(self, branch):
+        insight = AIInsight.objects.create(
+            branch=branch,
+            insight_type=AIInsight.InsightType.DEMAND_SUMMARY,
+            message="steady demand",
+        )
+        AIInsight.objects.filter(pk=insight.pk).update(
+            generated_at=timezone.now() - timedelta(hours=25)
+        )
+
+        [annotated] = services.annotate_insight_staleness(
+            AIInsight.objects.filter(pk=insight.pk)
+        )
+
+        assert annotated.is_stale is True
+
+    def test_insight_just_under_24h_is_not_yet_stale(self, branch):
+        insight = AIInsight.objects.create(
+            branch=branch,
+            insight_type=AIInsight.InsightType.DEMAND_SUMMARY,
+            message="steady demand",
+        )
+        AIInsight.objects.filter(pk=insight.pk).update(
+            generated_at=timezone.now() - timedelta(hours=23)
+        )
+
+        [annotated] = services.annotate_insight_staleness(
+            AIInsight.objects.filter(pk=insight.pk)
+        )
+
+        assert annotated.is_stale is False
+
+
 def _sale(branch, cashier, product, quantity, when):
     txn = SalesTransaction.objects.create(
         branch=branch, cashier=cashier, status=SalesTransaction.Status.COMPLETED, completed_at=when
