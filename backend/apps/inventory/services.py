@@ -264,6 +264,21 @@ def create_product(
     if not name:
         raise InventoryServiceError("Product name is required.")
 
+    # Revision #48 (adviser's final review, Product Name Standardization):
+    # without this, the same real-world item could be added more than
+    # once under a different capitalization or spacing ("Spanish Latte"
+    # vs "spanish latte" vs "Spanish  Latte"), silently splitting its
+    # stock and sales history across two Product rows -- which then
+    # double-counts (or under-counts) demand for forecasting and
+    # reporting. Case-insensitive, not exact, because that's the actual
+    # failure mode observed (same product, different casing), not a
+    # request for fuzzy/approximate matching.
+    if Product.objects.filter(name__iexact=name).exists():
+        raise InventoryServiceError(
+            f"A product named '{name}' already exists. "
+            "Use the existing product instead of creating a duplicate."
+        )
+
     if unit_of_measure:
         valid_units = {choice.value for choice in Product.UnitOfMeasure}
         if unit_of_measure not in valid_units:
@@ -281,6 +296,39 @@ def create_product(
             get_or_create_inventory_row(branch, product, reorder_threshold=reorder_threshold or 0)
 
     return product
+
+
+def find_duplicate_product_names():
+    """Revision #48 (adviser's final review, Product Name Standardization):
+    create_product() now blocks new case-insensitive duplicate names going
+    forward, but that does nothing for products that were already entered
+    twice under different capitalization/spacing before the check
+    existed. This is the read side of that cleanup -- it reports existing
+    duplicates so an Owner/Admin can decide what to do with them, rather
+    than auto-merging Product rows (and silently reassigning their
+    Inventory/SalesItem/Forecast history) without a human looking first.
+
+    Groups every product by its name collapsed to a single case
+    (lowercased) with internal whitespace normalized to single spaces --
+    the same notion of "the same name" create_product's own iexact check
+    uses, just applied across the whole existing catalog instead of one
+    new entry at a time.
+
+    Returns a list of dicts, one per group that has more than one
+    product, each with the normalized name and the list of Product rows
+    that share it (ordered by name, so near-identical spellings sort
+    next to each other). Empty when there are no duplicates.
+    """
+    groups = {}
+    for product in Product.objects.all().order_by("name"):
+        key = " ".join(product.name.split()).lower()
+        groups.setdefault(key, []).append(product)
+
+    return [
+        {"normalized_name": key, "products": products}
+        for key, products in groups.items()
+        if len(products) > 1
+    ]
 
 
 def find_ledger_discrepancies():
