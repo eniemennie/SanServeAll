@@ -71,34 +71,86 @@ def _fit_holtwinters(series):
     return holt_winters.fit(values, m=SEASONAL_PERIODS)
 
 
-def _compute_holdout_mae(series, holdout_days=7):
+def _mae_and_nmae(predicted, actual):
+    """Shared error computation for both Holt-Winters and the naive
+    baseline, so the two are measured the exact same way on the exact
+    same held-out data -- the only honest basis for comparing them
+    (Revision #69, adviser's final review)."""
+    mae = float(np.mean(np.abs(predicted - actual)))
+    mean_actual_demand = float(np.mean(actual))
+    nmae = round(mae / mean_actual_demand, 4) if mean_actual_demand > 0 else None
+    return round(mae, 2), nmae
+
+
+_EMPTY_HOLDOUT_ERRORS = {
+    "mae": None,
+    "nmae": None,
+    "naive_mae": None,
+    "naive_nmae": None,
+}
+
+
+def _compute_holdout_errors(series, holdout_days=7):
     """Fits on all but the last `holdout_days`, forecasts that many steps
     ahead, and compares against what actually happened -- a genuine
     accuracy check against real held-out data, not a number invented
-    after the fact.
+    after the fact. Also runs the naive 14-day-average method over the
+    exact same train/holdout split, so Holt-Winters' accuracy can be
+    compared against that simpler baseline on equal footing rather than
+    just asserted (Revision #69).
 
-    Returns None when there isn't enough history to hold anything out
-    without starving the fit -- an honest "we don't know yet" rather
-    than a fabricated score.
+    Returns {"mae", "nmae", "naive_mae", "naive_nmae"}, each float | None.
+
+    NMAE (Normalized MAE = MAE / mean actual demand over the holdout
+    window) is what the adviser's final review (Revision #66) asked for
+    alongside raw MAE: a scale-free error that's actually comparable
+    across products with very different demand levels, which a raw MAE
+    in units is not (an MAE of 1.9 units/day means something very
+    different for a product selling 50/day than for one selling 3/day).
+    The same NMAE definition is applied to the naive baseline's error so
+    the two columns stay comparable to each other too.
+
+    Both NMAE values are explicitly None when mean actual demand over the
+    holdout window is 0 -- dividing by zero demand would either crash or
+    produce a meaningless/infinite ratio, so "undefined" is reported
+    honestly rather than silently substituting a number. This is also why
+    NMAE is used here instead of MAPE: MAPE divides every individual day
+    by that day's own actual value, so a single zero-demand day inside
+    the window (not just an all-zero window) already makes it undefined;
+    NMAE only needs the *mean* over the window to be nonzero.
+
+    Returns all four as None when there isn't enough history to hold
+    anything out without starving the fit -- an honest "we don't know
+    yet" rather than a fabricated score.
     """
     if len(series) < holdout_days * 3:
-        return None
+        return dict(_EMPTY_HOLDOUT_ERRORS)
 
     train = series.iloc[:-holdout_days]
     actual_holdout = series.iloc[-holdout_days:]
 
     if not has_sufficient_history(train) or not _has_enough_for_seasonal_fit(train):
-        return None
+        return dict(_EMPTY_HOLDOUT_ERRORS)
+
+    actual = actual_holdout.to_numpy(dtype=float)
 
     try:
         fit_result = _fit_holtwinters(train)
         predicted = np.array(holt_winters.forecast(fit_result, holdout_days))
-        mae = float(np.mean(np.abs(predicted - actual_holdout.to_numpy(dtype=float))))
-        return round(mae, 2)
+        mae, nmae = _mae_and_nmae(predicted, actual)
     except Exception:
         # A holdout-validation failure shouldn't block the real forecast
-        # from being generated -- it just means we report no MAE for it.
-        return None
+        # from being generated -- it just means we report no error
+        # metrics for it.
+        return dict(_EMPTY_HOLDOUT_ERRORS)
+
+    # The naive baseline over the identical train/holdout split -- same
+    # inputs Holt-Winters just used, so this is a fair comparison, not a
+    # different (easier or harder) test.
+    naive_predicted = np.array(_naive_forecast(train, holdout_days))
+    naive_mae, naive_nmae = _mae_and_nmae(naive_predicted, actual)
+
+    return {"mae": mae, "nmae": nmae, "naive_mae": naive_mae, "naive_nmae": naive_nmae}
 
 
 def generate_forecast(series, steps=7):
@@ -106,20 +158,36 @@ def generate_forecast(series, steps=7):
     series (see data_prep.build_daily_sales_series).
 
     Returns a dict: {"predicted_values": [...], "model_used": str,
-    "mae": float | None}. Falls back to a naive average when there isn't
-    enough history for Holt-Winters to fit meaningfully (either the
-    general data-sufficiency floor, or specifically not enough for the
-    seasonal component), rather than forcing a sophisticated-looking
-    model onto data that can't support one.
+    "mae": float | None, "nmae": float | None, "naive_mae": float | None,
+    "naive_nmae": float | None}. NMAE (Normalized MAE, Revision #66) is
+    MAE divided by mean actual demand over the holdout window.
+    naive_mae/naive_nmae (Revision #69) are the same two metrics for the
+    naive 14-day-average method over that identical holdout window --
+    the baseline Holt-Winters is meant to improve on, measured the same
+    way so the comparison is fair. See _compute_holdout_errors for why
+    all four are reported this way and when each is None. Falls back to
+    a naive average when there isn't enough history for Holt-Winters to
+    fit meaningfully (either the general data-sufficiency floor, or
+    specifically not enough for the seasonal component), rather than
+    forcing a sophisticated-looking model onto data that can't support
+    one -- in that case there's no fitted model to compare a baseline
+    against either, so all four error fields are None.
     """
     if not has_sufficient_history(series) or not _has_enough_for_seasonal_fit(series):
         return {
             "predicted_values": _naive_forecast(series, steps),
             "model_used": "NAIVE_AVERAGE",
             "mae": None,
+            "nmae": None,
+            "naive_mae": None,
+            "naive_nmae": None,
         }
 
-    mae = _compute_holdout_mae(series)
+    errors = _compute_holdout_errors(series)
+    mae = errors["mae"]
+    nmae = errors["nmae"]
+    naive_mae = errors["naive_mae"]
+    naive_nmae = errors["naive_nmae"]
 
     try:
         fit_result = _fit_holtwinters(series)
@@ -137,5 +205,15 @@ def generate_forecast(series, steps=7):
         predicted_values = _naive_forecast(series, steps)
         model_used = "NAIVE_AVERAGE"
         mae = None
+        nmae = None
+        naive_mae = None
+        naive_nmae = None
 
-    return {"predicted_values": predicted_values, "model_used": model_used, "mae": mae}
+    return {
+        "predicted_values": predicted_values,
+        "model_used": model_used,
+        "mae": mae,
+        "nmae": nmae,
+        "naive_mae": naive_mae,
+        "naive_nmae": naive_nmae,
+    }

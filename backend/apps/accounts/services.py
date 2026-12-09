@@ -6,9 +6,12 @@ Keeps views.py thin (Phase 2 service-layer pattern) -- views handle HTTP
 concerns only, this module holds the actual rules.
 """
 
+import math
 import secrets
+import statistics
 import string
-from datetime import timedelta
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone as dt_timezone
 
 from django.contrib.auth import authenticate, get_user_model
 from django.utils import timezone
@@ -484,3 +487,125 @@ def reset_cashier_pin(user):
     pin_record.locked_until = None
     pin_record.save()
     return new_pin
+
+
+# -- End-to-end PIN-flow timing (Revision #111, PIN Verification Retest --
+# PT-02) -----------------------------------------------------------------
+#
+# The adviser's finding: the manuscript's "0.726s" PIN-verification figure
+# was explicitly server-side-only by construction (no end-to-end timing
+# instrumentation existed anywhere), so it could not be compared like-for-
+# like against the original "2.15s" measurement, which (being the
+# pre-optimization baseline) necessarily included the full round trip a
+# cashier actually experiences: network latency, Django's own request
+# handling, and the browser rendering the next screen.
+#
+# The functions below are the pure, unit-tested half of the fix -- turning
+# a list of individually-measured elapsed times into summary statistics.
+# They have no browser-automation code in them on purpose, so they are
+# fully covered by ordinary unit tests with synthetic data. The actual
+# timing -- driving a real browser through the real login ->
+# branch-selection -> PIN screens and measuring wall-clock time from PIN
+# submit to the next page finishing load -- is done by the
+# `time_pin_verification` management command
+# (apps/accounts/management/commands/time_pin_verification.py), which is a
+# by-hand integration tool run against a real, running instance, the same
+# split used for the Revision #110 load-testing tool
+# (apps/core/services/load_testing.py).
+
+
+@dataclass
+class PinAttemptTiming:
+    """One measured repetition of the full end-to-end PIN-submit flow."""
+
+    repetition: int
+    elapsed_seconds: float
+    succeeded: bool
+    error: str = None
+
+
+@dataclass
+class PinTimingReport:
+    started_at: datetime
+    repetitions_requested: int
+    repetitions_completed: int
+    failures: int
+    min_ms: float
+    p50_ms: float
+    p95_ms: float
+    max_ms: float
+    mean_ms: float
+    environment: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return {
+            "started_at": self.started_at.isoformat(),
+            "repetitions_requested": self.repetitions_requested,
+            "repetitions_completed": self.repetitions_completed,
+            "failures": self.failures,
+            "min_ms": round(self.min_ms, 2),
+            "p50_ms": round(self.p50_ms, 2),
+            "p95_ms": round(self.p95_ms, 2),
+            "max_ms": round(self.max_ms, 2),
+            "mean_ms": round(self.mean_ms, 2),
+            "environment": self.environment,
+        }
+
+
+def _percentile(sorted_values, pct):
+    """Nearest-rank percentile; `sorted_values` must already be sorted."""
+    if not sorted_values:
+        return 0.0
+    if len(sorted_values) == 1:
+        return sorted_values[0]
+    rank = math.ceil(pct / 100 * len(sorted_values)) - 1
+    rank = min(max(rank, 0), len(sorted_values) - 1)
+    return sorted_values[rank]
+
+
+def summarize_pin_timings(timings, *, started_at, repetitions_requested, environment):
+    """
+    Build a PinTimingReport from one run's individual repetition timings.
+
+    Only successful repetitions (succeeded=True, i.e. the PIN was accepted
+    and the flow reached the post-unlock page) contribute to the latency
+    statistics -- a failed repetition (a crashed browser action, a
+    rejected PIN, a lockout) measures an error path, not the
+    PIN-verification latency the adviser asked to be re-timed, and mixing
+    the two in would understate or overstate it depending on how many
+    failed.
+    """
+    successes = [t for t in timings if t.succeeded]
+    failures = [t for t in timings if not t.succeeded]
+
+    if not successes:
+        return PinTimingReport(
+            started_at=started_at,
+            repetitions_requested=repetitions_requested,
+            repetitions_completed=len(timings),
+            failures=len(failures),
+            min_ms=0.0,
+            p50_ms=0.0,
+            p95_ms=0.0,
+            max_ms=0.0,
+            mean_ms=0.0,
+            environment=environment,
+        )
+
+    latencies_ms = sorted(t.elapsed_seconds * 1000 for t in successes)
+    return PinTimingReport(
+        started_at=started_at,
+        repetitions_requested=repetitions_requested,
+        repetitions_completed=len(timings),
+        failures=len(failures),
+        min_ms=latencies_ms[0],
+        p50_ms=_percentile(latencies_ms, 50),
+        p95_ms=_percentile(latencies_ms, 95),
+        max_ms=latencies_ms[-1],
+        mean_ms=statistics.fmean(latencies_ms),
+        environment=environment,
+    )
+
+
+def pin_timing_utcnow():
+    return datetime.now(dt_timezone.utc)

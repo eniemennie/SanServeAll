@@ -35,6 +35,9 @@ def run_forecast_for_product(branch, product, steps=7):
                 predicted_quantity=predicted_quantity,
                 model_used=result["model_used"],
                 mae=result["mae"],
+                nmae=result["nmae"],
+                naive_mae=result["naive_mae"],
+                naive_nmae=result["naive_nmae"],
             )
         )
     Forecast.objects.bulk_create(forecasts)
@@ -643,6 +646,11 @@ def get_forecasting_dashboard_summary(branch=None):
             "predictions_made": 0,
             "products_forecasted": 0,
             "avg_mae": None,
+            "avg_nmae": None,
+            "avg_naive_mae": None,
+            "avg_naive_nmae": None,
+            "nmae_improvement_pct": None,
+            "holtwinters_beats_naive": None,
             "avg_confidence_pct": None,
             "model_count": 0,
             "naive_count": 0,
@@ -650,6 +658,34 @@ def get_forecasting_dashboard_summary(branch=None):
 
     maes = [r.mae for r in rows if r.mae is not None]
     avg_mae = round(sum(maes) / len(maes), 2) if maes else None
+
+    # Averaging NMAE directly (not re-deriving it from avg_mae) --
+    # products are excluded individually when their own holdout window
+    # had zero mean demand, same rule as the per-row value.
+    nmaes = [r.nmae for r in rows if r.nmae is not None]
+    avg_nmae = round(sum(nmaes) / len(nmaes), 4) if nmaes else None
+
+    # Baseline comparison (Revision #69): the naive method's own MAE/NMAE,
+    # computed over the identical train/holdout split as Holt-Winters for
+    # each product, so this is an apples-to-apples comparison rather than
+    # naive run over different data.
+    naive_maes = [r.naive_mae for r in rows if r.naive_mae is not None]
+    avg_naive_mae = round(sum(naive_maes) / len(naive_maes), 2) if naive_maes else None
+
+    naive_nmaes = [r.naive_nmae for r in rows if r.naive_nmae is not None]
+    avg_naive_nmae = round(sum(naive_nmaes) / len(naive_nmaes), 4) if naive_nmaes else None
+
+    # Whether Holt-Winters shows a measurable improvement over the naive
+    # baseline, per the adviser's explicit request to "report whether
+    # Holt-Winters provides a measurable improvement." Compared on NMAE
+    # (normalized, so it's comparable across products) rather than raw
+    # MAE. A small positive-noise threshold (0.5%) keeps a statistical
+    # tie from being reported as an "improvement".
+    nmae_improvement_pct = None
+    holtwinters_beats_naive = None
+    if avg_nmae is not None and avg_naive_nmae is not None and avg_naive_nmae > 0:
+        nmae_improvement_pct = round(100 * (avg_naive_nmae - avg_nmae) / avg_naive_nmae, 1)
+        holtwinters_beats_naive = nmae_improvement_pct > 0.5
 
     confidences = []
     for r in rows:
@@ -662,6 +698,11 @@ def get_forecasting_dashboard_summary(branch=None):
         "predictions_made": len(rows),
         "products_forecasted": len({r.product_id for r in rows}),
         "avg_mae": avg_mae,
+        "avg_nmae": avg_nmae,
+        "avg_naive_mae": avg_naive_mae,
+        "avg_naive_nmae": avg_naive_nmae,
+        "nmae_improvement_pct": nmae_improvement_pct,
+        "holtwinters_beats_naive": holtwinters_beats_naive,
         "avg_confidence_pct": avg_confidence_pct,
         "model_count": sum(1 for r in rows if r.model_used.startswith("HoltWinters")),
         "naive_count": sum(1 for r in rows if r.model_used == "NAIVE_AVERAGE"),
@@ -774,3 +815,22 @@ def get_resource_management_dashboard_data(days=30):
         )
 
     return {"consumption": consumption, "material_alerts": material_alerts}
+
+
+# The nightly insight-generation job (Week 11) refreshes AIInsight rows once
+# a day -- an insight older than one refresh cycle is flagged as "stale" so
+# it can't be mistaken for current advice after inventory/forecast values
+# have since changed (Revision #86, adviser's final review).
+INSIGHT_STALE_AFTER = datetime.timedelta(hours=24)
+
+
+def annotate_insight_staleness(insights):
+    """Sets a transient `is_stale` attribute on each AIInsight instance
+    (not stored -- staleness is relative to "now", not a fact about the
+    row itself). Returns the same list/queryset materialized as a list,
+    so templates can read `insight.is_stale` directly."""
+    insights = list(insights)
+    now = timezone.now()
+    for insight in insights:
+        insight.is_stale = (now - insight.generated_at) > INSIGHT_STALE_AFTER
+    return insights

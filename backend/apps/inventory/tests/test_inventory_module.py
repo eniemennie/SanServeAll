@@ -531,6 +531,50 @@ class TestCreateProduct:
             Product.objects.create(name="americano", price="150.00")
 
 
+class TestFindDuplicateProductNames:
+    """Revision #48 (Product Name Standardization): the read side that
+    audits products already in the catalog before the create_product
+    duplicate check existed. Bypasses create_product's own guard by
+    creating Product rows directly, matching how pre-existing duplicate
+    data would actually look.
+
+    Reconciliation note: Task #111's unique_active_product_name_ci DB
+    constraint (merged from the staging branch) now blocks two ACTIVE
+    products from sharing a case-insensitive name outright, so a
+    same-case-insensitive-name pair can only coexist as data today if at
+    least one side is inactive (exactly the "discontinued, name reused
+    or never cleaned up" case this audit exists to surface) -- any test
+    simulating a pre-existing duplicate must reflect that."""
+
+    def test_no_duplicates_returns_empty_list(self):
+        Product.objects.create(name="Spanish Latte", price="120.00")
+        Product.objects.create(name="Iced Americano", price="90.00")
+        assert services.find_duplicate_product_names() == []
+
+    def test_detects_case_insensitive_duplicate(self):
+        Product.objects.create(name="Spanish Latte", price="120.00", is_active=False)
+        Product.objects.create(name="spanish latte", price="120.00")
+
+        groups = services.find_duplicate_product_names()
+
+        assert len(groups) == 1
+        assert groups[0]["normalized_name"] == "spanish latte"
+        assert {p.name for p in groups[0]["products"]} == {"Spanish Latte", "spanish latte"}
+
+    def test_detects_duplicate_that_differs_only_by_extra_whitespace(self):
+        Product.objects.create(name="Spanish  Latte", price="120.00")
+        Product.objects.create(name="Spanish Latte", price="120.00")
+
+        groups = services.find_duplicate_product_names()
+
+        assert len(groups) == 1
+        assert len(groups[0]["products"]) == 2
+
+    def test_does_not_flag_a_single_product_as_a_duplicate_of_itself(self):
+        Product.objects.create(name="Spanish Latte", price="120.00")
+        assert services.find_duplicate_product_names() == []
+
+
 class TestInventoryMonitoringView:
     def test_branch_staff_can_view_monitoring_for_their_own_branch(self, staff_client, branch):
         product = Product.objects.create(name="Widget", price="10.00")

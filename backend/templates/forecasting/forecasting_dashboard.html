@@ -9,6 +9,14 @@
     </a>
 </div>
 
+{% if kahero_sync.is_stale %}
+<div class="alert alert-warning py-2 mb-3">
+    {{ kahero_sync.branch.name }}'s KaHero import is stale &mdash;
+    {% if kahero_sync.last_sync_at %}last synced {{ kahero_sync.last_sync_at }}{% else %}never synced{% endif %}.
+    Forecasts for that branch may be based on outdated sales data. <a href="{% url 'kahero:upload' %}">Upload a new export</a>.
+</div>
+{% endif %}
+
 <form method="get" class="mb-3" style="max-width: 260px;">
     <select name="branch" class="form-select form-select-sm" onchange="this.form.submit()">
         <option value="">All Branches</option>
@@ -44,6 +52,12 @@
     </div>
     <div class="col-md-3">
         <div class="jc-card p-3 p-md-4 text-center">
+            <div class="text-muted small">Avg. NMAE&dagger;</div>
+            <div class="fs-4 fw-bold">{% if summary.avg_nmae is not None %}{{ summary.avg_nmae }}{% else %}&mdash;{% endif %}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="jc-card p-3 p-md-4 text-center">
             <div class="text-muted small">Avg. Confidence*</div>
             {% if summary.avg_confidence_pct is not None %}
             <div class="fs-4 fw-bold">{{ summary.avg_confidence_pct }}%</div>
@@ -54,7 +68,46 @@
         </div>
     </div>
 </div>
-<p class="text-muted small mb-4">*Confidence is a simple heuristic (1 - error/predicted demand), not a formal statistical confidence interval.</p>
+<p class="text-muted small mb-4">
+    *Confidence is a simple heuristic (1 - error/predicted demand), not a formal statistical confidence interval.
+    &dagger;NMAE (Normalized MAE = MAE &divide; mean actual demand over the holdout window) is a scale-free error
+    measure, comparable across products with different demand levels unlike raw MAE; it's left blank when mean
+    actual demand in that window was zero.
+</p>
+
+<div class="jc-card p-3 mb-4">
+    <div class="fw-semibold mb-2">Baseline Comparison: Holt-Winters vs. Naive Average</div>
+    <p class="text-muted small mb-3">
+        Both methods are evaluated on the exact same held-out 7-day window for each product, so this is an
+        apples-to-apples comparison, not naive run over different data.
+    </p>
+    {% if summary.avg_naive_nmae is not None %}
+    <div class="row g-3 align-items-center">
+        <div class="col-md-4">
+            <div class="text-muted small">Holt-Winters Avg. NMAE</div>
+            <div class="fs-5 fw-bold">{{ summary.avg_nmae }}</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-muted small">Naive Average Avg. NMAE</div>
+            <div class="fs-5 fw-bold">{{ summary.avg_naive_nmae }}</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-muted small">Result</div>
+            {% if summary.holtwinters_beats_naive %}
+            <div class="fs-5 fw-bold text-success">
+                {{ summary.nmae_improvement_pct }}% lower error than naive
+            </div>
+            {% else %}
+            <div class="fs-5 fw-bold text-warning">
+                No measurable improvement over naive ({{ summary.nmae_improvement_pct }}%)
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">Not enough forecast history yet to compare against the naive baseline.</p>
+    {% endif %}
+</div>
 
 {% if summary.naive_count > 0 %}
 <div class="jc-card p-3 p-md-4 mb-4" style="border-left: 4px solid var(--jc-teal);">
@@ -157,7 +210,7 @@
             <div class="collapse" id="forecastGroup{{ group.product.pk }}">
                 <div class="table-responsive">
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>Branch</th><th>Date</th><th>Predicted Qty</th><th>Model</th><th>MAE</th></tr></thead>
+                    <thead><tr><th>Branch</th><th>Date</th><th>Predicted Qty</th><th>Model</th><th>MAE</th><th>NMAE</th></tr></thead>
                     <tbody>
                         {% for f in group.rows|slice:":10" %}
                         <tr data-model="{% if f.model_used == 'NAIVE_AVERAGE' %}naive{% else %}model{% endif %}">
@@ -178,6 +231,7 @@
                                 {% endif %}
                             </td>
                             <td>{% if f.mae is not None %}{{ f.mae }}{% else %}&mdash;{% endif %}</td>
+                            <td>{% if f.nmae is not None %}{{ f.nmae }}{% else %}&mdash;{% endif %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -202,6 +256,7 @@
                                 {% endif %}
                             </td>
                             <td>{% if f.mae is not None %}{{ f.mae }}{% else %}&mdash;{% endif %}</td>
+                            <td>{% if f.nmae is not None %}{{ f.nmae }}{% else %}&mdash;{% endif %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>

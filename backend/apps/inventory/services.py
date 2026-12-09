@@ -390,13 +390,30 @@ def create_product(
         raise InventoryServiceError("Product name is required.")
 
     # Task #111: Product.name has a DB-level case-insensitive uniqueness
-    # constraint among active products (unique_active_product_name_ci).
-    # Checked here too, ahead of the actual insert, so a duplicate shows up
-    # as this function's own clear InventoryServiceError (same as every
-    # other validation failure in this function) rather than a raw
-    # IntegrityError the view's except clause doesn't catch.
+    # constraint among active products (unique_active_product_name_ci) --
+    # deliberately scoped to active products so a discontinued product's
+    # name can be reused later (soft-delete via is_active=False, not a
+    # hard delete). Checked here too, ahead of the actual insert, so a
+    # duplicate shows up as this function's own clear InventoryServiceError
+    # (same as every other validation failure in this function) rather
+    # than a raw IntegrityError the view's except clause doesn't catch.
+    #
+    # Revision #48 (adviser's final review, Product Name Standardization):
+    # without this, the same real-world item could be added more than
+    # once under a different capitalization or spacing ("Spanish Latte"
+    # vs "spanish latte" vs "Spanish  Latte"), silently splitting its
+    # stock and sales history across two Product rows -- which then
+    # double-counts (or under-counts) demand for forecasting and
+    # reporting. Case-insensitive, not exact, because that's the actual
+    # failure mode observed (same product, different casing), not a
+    # request for fuzzy/approximate matching. Kept scoped to is_active=True
+    # (matching the DB constraint and Task #111's reuse-after-retirement
+    # design) rather than widened to every Product ever created.
     if Product.objects.filter(name__iexact=name, is_active=True).exists():
-        raise InventoryServiceError(f"A product named '{name}' already exists.")
+        raise InventoryServiceError(
+            f"A product named '{name}' already exists. "
+            "Use the existing product instead of creating a duplicate."
+        )
 
     # Client review (2026-11-09): the Add Product form's "Category"
     # dropdown is now the single, direct source of product_type (see
@@ -429,6 +446,39 @@ def create_product(
             get_or_create_inventory_row(branch, product, reorder_threshold=reorder_threshold or 0)
 
     return product
+
+
+def find_duplicate_product_names():
+    """Revision #48 (adviser's final review, Product Name Standardization):
+    create_product() now blocks new case-insensitive duplicate names going
+    forward, but that does nothing for products that were already entered
+    twice under different capitalization/spacing before the check
+    existed. This is the read side of that cleanup -- it reports existing
+    duplicates so an Owner/Admin can decide what to do with them, rather
+    than auto-merging Product rows (and silently reassigning their
+    Inventory/SalesItem/Forecast history) without a human looking first.
+
+    Groups every product by its name collapsed to a single case
+    (lowercased) with internal whitespace normalized to single spaces --
+    the same notion of "the same name" create_product's own iexact check
+    uses, just applied across the whole existing catalog instead of one
+    new entry at a time.
+
+    Returns a list of dicts, one per group that has more than one
+    product, each with the normalized name and the list of Product rows
+    that share it (ordered by name, so near-identical spellings sort
+    next to each other). Empty when there are no duplicates.
+    """
+    groups = {}
+    for product in Product.objects.all().order_by("name"):
+        key = " ".join(product.name.split()).lower()
+        groups.setdefault(key, []).append(product)
+
+    return [
+        {"normalized_name": key, "products": products}
+        for key, products in groups.items()
+        if len(products) > 1
+    ]
 
 
 def find_ledger_discrepancies():

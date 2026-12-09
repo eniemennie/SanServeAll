@@ -4,7 +4,9 @@ over data that already exists in pos, inventory, and production -- no new
 models, this module only reports on what other modules already record.
 """
 
-from datetime import datetime, timedelta
+import statistics
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone as dt_timezone
 from decimal import Decimal
 
 from django.db.models import Case, DecimalField, F, IntegerField, Max, Q, Sum, When
@@ -440,9 +442,11 @@ def get_weekly_sales_trend(branch=None, weeks=8):
 # ignored the Reports Hub date filter entirely, always showing a fixed
 # last-8-weeks window via get_weekly_sales_trend (unchanged above --
 # still used by the separate Sales Analytics Dashboard, sales_dashboard,
-# which has no date filter of its own). get_sales_trend below is the
-# Reports Hub's own version: it takes the exact same days/date_from/
-# date_to arguments as get_sales_summary/get_product_performance, and
+# which has its own, differently-named trend function below --
+# get_sales_trend -- for Revision #115's granularity toggle).
+# get_reports_hub_sales_trend below is the Reports Hub's own version: it
+# takes the exact same days/date_from/date_to arguments as
+# get_sales_summary/get_product_performance, and
 # additionally decides its own bucket size from how wide that window
 # actually is -- a fixed weekly grouping reads fine over a few months
 # but is either noisy (a 2-day range plotted as 1 weekly point hides
@@ -498,7 +502,7 @@ def _bucket_label(bucket_start, granularity, spans_multiple_years):
     return bucket_start.strftime("%b %d")
 
 
-def get_sales_trend(branch=None, days=30, date_from=None, date_to=None):
+def get_reports_hub_sales_trend(branch=None, days=30, date_from=None, date_to=None):
     """Revenue over the selected Reports Hub window (same days/date_from/
     date_to shape as get_sales_summary/get_product_performance), bucketed
     by day, week, or month depending on how wide that window is -- see
@@ -507,6 +511,12 @@ def get_sales_trend(branch=None, days=30, date_from=None, date_to=None):
     selecting a Period/From/To there moves the chart in step with the
     summary cards above it instead of leaving it on its own unrelated
     window.
+
+    Named distinctly from get_sales_trend (below), which is a separate,
+    unrelated function added by Revision #115 for the Sales Analytics
+    Dashboard's own granularity toggle -- the two were built
+    independently on different branches and happened to share a name
+    before this reconciliation.
 
     Every calendar bucket in the window is included even when it has
     zero revenue (same "zero days/weeks are real data points, not gaps"
@@ -586,6 +596,94 @@ def get_sales_trend(branch=None, days=30, date_from=None, date_to=None):
         bucket_start = _next_bucket_start(bucket_start, granularity)
 
     return {"granularity": granularity, "points": trend}
+
+
+# Revision #115 (adviser's final review, December 2025 Sales Trend): the
+# flagged chart ("Fig. 3-28"'s own sales-trend graph, not the separate
+# arbitrary-date-range report in get_sales_history below) only ever
+# exposed a fixed 8-week view -- no monthly/daily granularity toggle. A
+# default period count per granularity so each toggle shows a sensible
+# window out of the box, not an arbitrary single-bucket chart.
+SALES_TREND_GRANULARITIES = ("daily", "weekly", "monthly")
+_SALES_TREND_DEFAULT_PERIODS = {"daily": 30, "weekly": 8, "monthly": 12}
+
+
+def _trailing_calendar_months(end_of_month, periods):
+    """`periods` real calendar months ending with the month `end_of_month`
+    falls in, oldest first -- each bucket is a genuine (Dec 1 -> Jan 1)
+    span rather than a fixed 30-day chunk, so a "monthly" bucket actually
+    lines up with a real calendar month (e.g. December 2025, which is
+    exactly what Revision #115 asks to verify against raw DB records)."""
+    year, month = end_of_month.year, end_of_month.month
+    months = []
+    for _ in range(periods):
+        months.append((year, month))
+        month -= 1
+        if month == 0:
+            month, year = 12, year - 1
+    months.reverse()
+
+    buckets = []
+    for year, month in months:
+        bucket_start = timezone.make_aware(datetime(year, month, 1))
+        next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
+        bucket_end = timezone.make_aware(datetime(next_year, next_month, 1))
+        buckets.append((bucket_start, bucket_end, bucket_start.strftime("%b %Y")))
+    return buckets
+
+
+def get_sales_trend(branch=None, granularity="weekly", periods=None):
+    """Revenue per day/week/month for the Sales Analytics Dashboard's
+    sales-trend chart (Revision #115) -- the general form of
+    get_weekly_sales_trend, with a choice of bucket size. Returned oldest
+    bucket first, so it plots left-to-right chronologically.
+
+    `granularity`: "daily", "weekly" (default, matches the chart's
+    original fixed behavior), or "monthly" -- anything else falls back
+    to "weekly" rather than raising, since this is driven by a GET query
+    param a person could hand-edit.
+    `periods`: how many buckets to return; defaults to a sensible window
+    per granularity (30 days / 8 weeks / 12 months) when omitted.
+
+    Same discount-aware grand_total revenue calculation as
+    get_weekly_sales_trend, for the same reason (a raw SalesItem SUM() is
+    the pre-discount subtotal, not what was actually collected) -- see
+    that function's docstring. Monthly buckets are real calendar months
+    (via _trailing_calendar_months), not 30-day chunks, since "monthly"
+    should mean an actual month.
+    """
+    if granularity not in SALES_TREND_GRANULARITIES:
+        granularity = "weekly"
+    if periods is None:
+        periods = _SALES_TREND_DEFAULT_PERIODS[granularity]
+
+    now = timezone.now()
+
+    if granularity == "monthly":
+        buckets = _trailing_calendar_months(now, periods)
+    else:
+        step = timedelta(days=1) if granularity == "daily" else timedelta(weeks=1)
+        buckets = []
+        for offset in range(periods - 1, -1, -1):
+            bucket_end = now - step * offset
+            bucket_start = bucket_end - step
+            buckets.append((bucket_start, bucket_end, bucket_start.strftime("%b %d")))
+
+    trend = []
+    for bucket_start, bucket_end, label in buckets:
+        transactions = SalesTransaction.objects.filter(
+            status=SalesTransaction.Status.COMPLETED,
+            completed_at__gte=bucket_start,
+            completed_at__lt=bucket_end,
+        )
+        if branch is not None:
+            transactions = transactions.filter(branch=branch)
+        transactions = transactions.prefetch_related("items")
+
+        revenue = sum((txn.grand_total for txn in transactions), Decimal("0.00"))
+        trend.append({"label": label, "revenue": float(revenue)})
+
+    return trend
 
 
 def get_weekly_sales_trend_by_branch(weeks=8):
@@ -1346,3 +1444,116 @@ def get_products_with_sales_history():
         .distinct()
     )
     return Product.objects.filter(pk__in=product_ids).order_by("name")
+
+
+# -- Sales-aggregation benchmark (Revision #116, Performance Improvement
+# Claims (~30x)) ------------------------------------------------------------
+#
+# The adviser's finding: no benchmark script, before/after timing data, or
+# dataset-size documentation existed anywhere for the manuscript's "~30x"
+# performance-improvement claim. get_sales_summary's own docstring above
+# names the actual optimization this capstone made: computing revenue by
+# iterating transactions in Python via grand_total/items.all(), "both
+# prefetched" -- i.e. querying every COMPLETED transaction's items with a
+# SINGLE extra query (Django's prefetch_related) rather than one query per
+# transaction (the classic N+1 pattern a naive version of this same
+# function would have, since SalesTransaction.total_amount's
+# `self.items.all()` triggers a fresh query every time it's evaluated on an
+# un-prefetched instance).
+#
+# The functions below are the pure, unit-tested half of the fix -- turning
+# a "before" (no prefetch_related) and "after" (prefetch_related, i.e. the
+# code this module actually ships) timing run into a labeled comparison
+# report. They have no database access in them on purpose, so they're
+# covered by ordinary unit tests with synthetic timing data. The actual
+# benchmark -- creating a throwaway synthetic dataset, running both code
+# paths against it, and recording real wall-clock timings and query counts
+# -- is done by the `benchmark_sales_aggregation` management command
+# (apps/analytics/management/commands/benchmark_sales_aggregation.py),
+# which is a by-hand tool, the same pure/integration split used for the
+# Revision #110 and #111 timing tools.
+
+
+@dataclass
+class BenchmarkRunTiming:
+    """One measured repetition of either the 'original' (no
+    prefetch_related) or 'optimized' (prefetch_related, as shipped) code
+    path, over the same synthetic dataset."""
+
+    label: str  # "original" or "optimized"
+    repetition: int
+    elapsed_seconds: float
+    query_count: int
+
+
+@dataclass
+class BenchmarkReport:
+    started_at: datetime
+    is_synthetic_benchmark: bool
+    dataset_size: dict
+    repetitions: int
+    original_mean_ms: float
+    optimized_mean_ms: float
+    original_query_count: int
+    optimized_query_count: int
+    speedup_factor: float
+    environment: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return {
+            "started_at": self.started_at.isoformat(),
+            "is_synthetic_benchmark": self.is_synthetic_benchmark,
+            "label": "SYNTHETIC BENCHMARK -- not live client data",
+            "dataset_size": self.dataset_size,
+            "repetitions": self.repetitions,
+            "original_mean_ms": round(self.original_mean_ms, 3),
+            "optimized_mean_ms": round(self.optimized_mean_ms, 3),
+            "original_query_count": self.original_query_count,
+            "optimized_query_count": self.optimized_query_count,
+            "speedup_factor": round(self.speedup_factor, 2),
+            "environment": self.environment,
+        }
+
+
+def summarize_benchmark_run(
+    original_timings,
+    optimized_timings,
+    *,
+    started_at,
+    dataset_size,
+    repetitions,
+    environment,
+):
+    """
+    Build a BenchmarkReport from one run's 'original' and 'optimized'
+    BenchmarkRunTiming lists. Every repetition of a given label is
+    expected to query the exact same synthetic dataset, so the query
+    count is taken from the first repetition of each label rather than
+    averaged -- it's deterministic given the code path and dataset size,
+    not something that varies run to run the way wall-clock timing does.
+    """
+    if not original_timings or not optimized_timings:
+        raise ValueError("Both original and optimized timings are required to compare.")
+
+    original_ms = [t.elapsed_seconds * 1000 for t in original_timings]
+    optimized_ms = [t.elapsed_seconds * 1000 for t in optimized_timings]
+    original_mean = statistics.fmean(original_ms)
+    optimized_mean = statistics.fmean(optimized_ms)
+    speedup = (original_mean / optimized_mean) if optimized_mean > 0 else float("inf")
+
+    return BenchmarkReport(
+        started_at=started_at,
+        is_synthetic_benchmark=True,
+        dataset_size=dataset_size,
+        repetitions=repetitions,
+        original_mean_ms=original_mean,
+        optimized_mean_ms=optimized_mean,
+        original_query_count=original_timings[0].query_count,
+        optimized_query_count=optimized_timings[0].query_count,
+        speedup_factor=speedup,
+        environment=environment,
+    )
+
+
+def benchmark_utcnow():
+    return datetime.now(dt_timezone.utc)

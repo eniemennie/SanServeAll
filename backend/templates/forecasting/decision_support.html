@@ -13,6 +13,14 @@
     </div>
 </div>
 
+{% if kahero_sync.is_stale %}
+<div class="alert alert-warning py-2 mb-3">
+    {{ kahero_sync.branch.name }}'s KaHero import is stale &mdash;
+    {% if kahero_sync.last_sync_at %}last synced {{ kahero_sync.last_sync_at }}{% else %}never synced{% endif %}.
+    Insights for that branch may be based on outdated sales data. <a href="{% url 'kahero:upload' %}">Upload a new export</a>.
+</div>
+{% endif %}
+
 <form method="get" class="mb-3" style="max-width: 260px;">
     <select name="branch" class="form-select form-select-sm" onchange="this.form.submit()">
         <option value="">All Branches</option>
@@ -117,11 +125,22 @@ the generation job had run.
     "AI-Generated" one. Display-only -- insight.generated_by_ai
     (apps/forecasting/models.py) is untouched, still real data.
     {% endcomment %}
+    {% comment %}
+    Revision #100 (KaHero Reconciliation): a stale-data badge alongside
+    the existing AI-Generated/Template distinction, for insights
+    computed from a KaHero-import branch whose last sync is stale (see
+    services.annotate_insight_staleness / _kahero_staleness_context).
+    {% endcomment %}
     <div class="jc-card p-3 mb-2 d-flex justify-content-between align-items-start" style="border-left: 4px solid var(--jc-teal);">
         <span class="small">{{ insight.message }}</span>
-        {% if insight.generated_by_ai %}
-        <span class="jc-badge jc-badge-adequate ms-2">AI-Generated</span>
-        {% endif %}
+        <span>
+            {% if insight.generated_by_ai %}
+            <span class="jc-badge jc-badge-adequate ms-2">AI-Generated</span>
+            {% endif %}
+            {% if insight.is_stale %}
+            <span class="jc-badge jc-badge-low ms-2">Stale &mdash; may not reflect current inventory/forecast</span>
+            {% endif %}
+        </span>
     </div>
     {% endfor %}
 </div>

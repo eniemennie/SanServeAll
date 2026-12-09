@@ -14,7 +14,7 @@ deduct in real time for data that describes the past.
 
 import logging
 from decimal import Decimal, InvalidOperation
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.db import transaction as db_transaction
 from django.utils import timezone
@@ -228,3 +228,134 @@ def _ingest_rows(batch, rows):
             )
 
     return ingested_count, errors
+
+
+# Revision #100 (adviser's final review, KaHero Reconciliation): imports
+# are manual, periodic file uploads (not a live feed), so flagging a
+# branch as "stale" after a single ordinary business day would make the
+# badge meaningless noise. A week with no fresh import is a genuine sign
+# nobody has synced recently.
+KAHERO_STALE_AFTER = timedelta(days=7)
+
+
+def get_latest_sync(branch):
+    """The "latest successful sync" the adviser asked for (Revision #100):
+    the completed_at of this branch's most recent COMPLETED
+    KaheroImportBatch, or None if it has never had one. A batch that
+    finished with warnings (has_warnings) still counts -- it did
+    genuinely complete and import real rows; only a FAILED/PENDING/
+    PROCESSING batch does not."""
+    latest = (
+        KaheroImportBatch.objects.filter(branch=branch, status=KaheroImportBatch.Status.COMPLETED)
+        .order_by("-completed_at")
+        .first()
+    )
+    return latest.completed_at if latest else None
+
+
+def is_kahero_sync_stale(branch):
+    """True when `branch` is the one branch fed by the KaHero batch-import
+    pipeline and its data is stale: no completed import has ever run, or
+    the latest one is older than KAHERO_STALE_AFTER. Revision #100 asks
+    for this to feed a visible warning on forecasting/analytics screens,
+    since a forecast for this branch is only as fresh as its last import
+    -- a non-KaHero branch (real-time POS) is never "stale" in this
+    sense, so this is always False for one."""
+    if not branch or not branch.is_kahero_branch:
+        return False
+    last_sync = get_latest_sync(branch)
+    if last_sync is None:
+        return True
+    return (timezone.now() - last_sync) > KAHERO_STALE_AFTER
+
+
+def reconcile_batch(batch):
+    """Revision #100 (KaHero Reconciliation): "a report comparing imported
+    revenue/qty/transaction counts against the original export file."
+
+    batch.success_count/error_count only ever reflect what happened at
+    ingestion time -- they can't catch a sales record later edited or
+    deleted through POS/admin screens after the import. This instead
+    re-parses the batch's own stored export file (uploaded_file is kept
+    on disk, not discarded after ingestion -- see KaheroImportBatch.
+    uploaded_file) and, for each row that resolves cleanly (same product/
+    price checks _ingest_rows applies), checks whether a matching
+    SalesTransaction still exists right now, using the identical
+    composite kahero_import_key _ingest_rows itself builds and dedupes
+    on.
+
+    Returns a dict:
+      - file_total_rows: every row the file has (resolvable or not)
+      - file_unresolved_rows: rows that still fail to resolve to a real
+        product/valid price today (may differ from the original import's
+        error_count if the catalog changed since -- itself worth knowing)
+      - matched_in_db: resolvable rows with a live matching transaction
+      - missing_from_db: resolvable rows with NO matching transaction
+        anymore -- the real reconciliation signal (something that was
+        imported has since been removed or never made it in)
+      - file_revenue: quantity * unit_price summed over every resolvable
+        row, as the file itself states them
+      - db_revenue: amount_tendered summed over only the matched
+        transactions
+      - revenue_diff: db_revenue - file_revenue (0 when nothing drifted;
+        negative means the database is missing revenue the file records)
+
+    Returns None when the original file is no longer available on disk
+    (e.g. media storage was cleared) -- there is nothing to re-derive
+    from, and that absence is itself worth surfacing rather than crashing.
+    """
+    try:
+        if not batch.uploaded_file or not batch.uploaded_file.storage.exists(
+            batch.uploaded_file.name
+        ):
+            return None
+    except (ValueError, OSError):
+        return None
+
+    try:
+        batch.uploaded_file.seek(0)
+        valid_rows, parse_errors = parse_kahero_file(batch.uploaded_file)
+    except ParseError:
+        return None
+
+    unresolved_rows = 0
+    matched_in_db = 0
+    missing_from_db = 0
+    file_revenue = Decimal("0.00")
+    db_revenue = Decimal("0.00")
+
+    for row in valid_rows:
+        product = _resolve_product(row["product_name"])
+        if product is None:
+            unresolved_rows += 1
+            continue
+
+        try:
+            unit_price = Decimal(str(row["unit_price"]))
+        except InvalidOperation:
+            unresolved_rows += 1
+            continue
+
+        transaction_date = _parse_transaction_date(row["transaction_date"])
+        import_key = _build_import_key(product, transaction_date, row["quantity"], unit_price)
+        row_revenue = unit_price * row["quantity"]
+        file_revenue += row_revenue
+
+        transaction = SalesTransaction.objects.filter(
+            branch=batch.branch, kahero_import_key=import_key
+        ).first()
+        if transaction is None:
+            missing_from_db += 1
+        else:
+            matched_in_db += 1
+            db_revenue += transaction.amount_tendered or Decimal("0.00")
+
+    return {
+        "file_total_rows": len(valid_rows) + len(parse_errors),
+        "file_unresolved_rows": unresolved_rows,
+        "matched_in_db": matched_in_db,
+        "missing_from_db": missing_from_db,
+        "file_revenue": file_revenue,
+        "db_revenue": db_revenue,
+        "revenue_diff": db_revenue - file_revenue,
+    }

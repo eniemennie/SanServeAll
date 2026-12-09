@@ -542,7 +542,7 @@ def admin_dashboard(request):
         "material_alerts"
     ]
     production_output = production_services.get_total_output()
-    insights = (
+    insights = forecasting_services.annotate_insight_staleness(
         AIInsight.objects.filter(branch=selected_branch)
         if selected_branch
         else AIInsight.objects.all()[:5]
