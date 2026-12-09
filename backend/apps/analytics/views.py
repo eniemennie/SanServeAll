@@ -74,12 +74,22 @@ def reports_hub(request):
 def sales_dashboard(request):
     """Analytics Dashboard + Sales Analytics combined (Fig. 3-19, 3-28).
     Optional branch filter via ?branch=<id>, matching the Branch Filter
-    Dropdown pattern (Fig. 3-22) used elsewhere."""
+    Dropdown pattern (Fig. 3-22) used elsewhere.
+
+    Revision #115 (adviser's final review, December 2025 Sales Trend)
+    adds ?granularity=daily|weekly|monthly for the sales-trend chart,
+    same full-page-reload-on-GET idiom as ?branch= and the date-range
+    report (get_sales_history) -- this dashboard has no AJAX anywhere
+    today, so a new endpoint would be an inconsistent one-off."""
     branch_id = request.GET.get("branch")
     branch = Branch.objects.filter(pk=branch_id).first() if branch_id else None
 
+    granularity = request.GET.get("granularity", "weekly")
+    if granularity not in services.SALES_TREND_GRANULARITIES:
+        granularity = "weekly"
+
     summary = services.get_sales_summary(branch=branch)
-    trend = services.get_weekly_sales_trend(branch=branch)
+    trend = services.get_sales_trend(branch=branch, granularity=granularity)
     top_products = services.get_top_products(branch=branch)
     low_stock_count = services.get_low_stock_alert_count(branch) if branch else None
 
@@ -88,12 +98,18 @@ def sales_dashboard(request):
         "analytics/sales_dashboard.html",
         {
             "summary": summary,
-            "trend_labels_json": json.dumps([t["week_label"] for t in trend]),
+            "trend_labels_json": json.dumps([t["label"] for t in trend]),
             "trend_revenue_json": json.dumps([t["revenue"] for t in trend]),
             "top_products": top_products,
             "low_stock_count": low_stock_count,
             "branches": Branch.objects.filter(is_active=True, is_commissary=False),
             "selected_branch": branch,
+            "selected_granularity": granularity,
+            "granularity_options": [
+                ("daily", "Daily"),
+                ("weekly", "Weekly"),
+                ("monthly", "Monthly"),
+            ],
         },
     )
 
