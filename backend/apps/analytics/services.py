@@ -4,7 +4,9 @@ over data that already exists in pos, inventory, and production -- no new
 models, this module only reports on what other modules already record.
 """
 
-from datetime import datetime, timedelta
+import statistics
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone as dt_timezone
 from decimal import Decimal
 
 from django.db.models import F, Sum
@@ -569,3 +571,116 @@ def get_cashiers_with_sales_history():
         .distinct()
     )
     return get_user_model().objects.filter(pk__in=cashier_ids).order_by("username")
+
+
+# -- Sales-aggregation benchmark (Revision #116, Performance Improvement
+# Claims (~30x)) ------------------------------------------------------------
+#
+# The adviser's finding: no benchmark script, before/after timing data, or
+# dataset-size documentation existed anywhere for the manuscript's "~30x"
+# performance-improvement claim. get_sales_summary's own docstring above
+# names the actual optimization this capstone made: computing revenue by
+# iterating transactions in Python via grand_total/items.all(), "both
+# prefetched" -- i.e. querying every COMPLETED transaction's items with a
+# SINGLE extra query (Django's prefetch_related) rather than one query per
+# transaction (the classic N+1 pattern a naive version of this same
+# function would have, since SalesTransaction.total_amount's
+# `self.items.all()` triggers a fresh query every time it's evaluated on an
+# un-prefetched instance).
+#
+# The functions below are the pure, unit-tested half of the fix -- turning
+# a "before" (no prefetch_related) and "after" (prefetch_related, i.e. the
+# code this module actually ships) timing run into a labeled comparison
+# report. They have no database access in them on purpose, so they're
+# covered by ordinary unit tests with synthetic timing data. The actual
+# benchmark -- creating a throwaway synthetic dataset, running both code
+# paths against it, and recording real wall-clock timings and query counts
+# -- is done by the `benchmark_sales_aggregation` management command
+# (apps/analytics/management/commands/benchmark_sales_aggregation.py),
+# which is a by-hand tool, the same pure/integration split used for the
+# Revision #110 and #111 timing tools.
+
+
+@dataclass
+class BenchmarkRunTiming:
+    """One measured repetition of either the 'original' (no
+    prefetch_related) or 'optimized' (prefetch_related, as shipped) code
+    path, over the same synthetic dataset."""
+
+    label: str  # "original" or "optimized"
+    repetition: int
+    elapsed_seconds: float
+    query_count: int
+
+
+@dataclass
+class BenchmarkReport:
+    started_at: datetime
+    is_synthetic_benchmark: bool
+    dataset_size: dict
+    repetitions: int
+    original_mean_ms: float
+    optimized_mean_ms: float
+    original_query_count: int
+    optimized_query_count: int
+    speedup_factor: float
+    environment: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return {
+            "started_at": self.started_at.isoformat(),
+            "is_synthetic_benchmark": self.is_synthetic_benchmark,
+            "label": "SYNTHETIC BENCHMARK -- not live client data",
+            "dataset_size": self.dataset_size,
+            "repetitions": self.repetitions,
+            "original_mean_ms": round(self.original_mean_ms, 3),
+            "optimized_mean_ms": round(self.optimized_mean_ms, 3),
+            "original_query_count": self.original_query_count,
+            "optimized_query_count": self.optimized_query_count,
+            "speedup_factor": round(self.speedup_factor, 2),
+            "environment": self.environment,
+        }
+
+
+def summarize_benchmark_run(
+    original_timings,
+    optimized_timings,
+    *,
+    started_at,
+    dataset_size,
+    repetitions,
+    environment,
+):
+    """
+    Build a BenchmarkReport from one run's 'original' and 'optimized'
+    BenchmarkRunTiming lists. Every repetition of a given label is
+    expected to query the exact same synthetic dataset, so the query
+    count is taken from the first repetition of each label rather than
+    averaged -- it's deterministic given the code path and dataset size,
+    not something that varies run to run the way wall-clock timing does.
+    """
+    if not original_timings or not optimized_timings:
+        raise ValueError("Both original and optimized timings are required to compare.")
+
+    original_ms = [t.elapsed_seconds * 1000 for t in original_timings]
+    optimized_ms = [t.elapsed_seconds * 1000 for t in optimized_timings]
+    original_mean = statistics.fmean(original_ms)
+    optimized_mean = statistics.fmean(optimized_ms)
+    speedup = (original_mean / optimized_mean) if optimized_mean > 0 else float("inf")
+
+    return BenchmarkReport(
+        started_at=started_at,
+        is_synthetic_benchmark=True,
+        dataset_size=dataset_size,
+        repetitions=repetitions,
+        original_mean_ms=original_mean,
+        optimized_mean_ms=optimized_mean,
+        original_query_count=original_timings[0].query_count,
+        optimized_query_count=optimized_timings[0].query_count,
+        speedup_factor=speedup,
+        environment=environment,
+    )
+
+
+def benchmark_utcnow():
+    return datetime.now(dt_timezone.utc)
