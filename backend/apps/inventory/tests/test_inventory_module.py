@@ -465,6 +465,62 @@ class TestCreateProduct:
                 unit_of_measure="BOGUS",
             )
 
+    def test_rejects_an_exact_duplicate_name(self):
+        """Revision #48 (Product Name Standardization)."""
+        services.create_product("Spanish Latte", "120.00", Product.ProductType.FINISHED_GOOD)
+        with pytest.raises(services.InventoryServiceError, match="already exists"):
+            services.create_product("Spanish Latte", "120.00", Product.ProductType.FINISHED_GOOD)
+
+    def test_rejects_a_differently_cased_duplicate_name(self):
+        services.create_product("Spanish Latte", "120.00", Product.ProductType.FINISHED_GOOD)
+        with pytest.raises(services.InventoryServiceError, match="already exists"):
+            services.create_product("spanish latte", "120.00", Product.ProductType.FINISHED_GOOD)
+
+    def test_allows_genuinely_different_names(self):
+        services.create_product("Spanish Latte", "120.00", Product.ProductType.FINISHED_GOOD)
+        # Must not reject just because it shares a prefix/substring --
+        # only an iexact match is a duplicate.
+        product = services.create_product(
+            "Spanish Latte (Large)", "140.00", Product.ProductType.FINISHED_GOOD
+        )
+        assert product.name == "Spanish Latte (Large)"
+
+
+class TestFindDuplicateProductNames:
+    """Revision #48 (Product Name Standardization): the read side that
+    audits products already in the catalog before the create_product
+    duplicate check existed. Bypasses create_product's own guard by
+    creating Product rows directly, matching how pre-existing duplicate
+    data would actually look."""
+
+    def test_no_duplicates_returns_empty_list(self):
+        Product.objects.create(name="Spanish Latte", price="120.00")
+        Product.objects.create(name="Iced Americano", price="90.00")
+        assert services.find_duplicate_product_names() == []
+
+    def test_detects_case_insensitive_duplicate(self):
+        Product.objects.create(name="Spanish Latte", price="120.00")
+        Product.objects.create(name="spanish latte", price="120.00")
+
+        groups = services.find_duplicate_product_names()
+
+        assert len(groups) == 1
+        assert groups[0]["normalized_name"] == "spanish latte"
+        assert {p.name for p in groups[0]["products"]} == {"Spanish Latte", "spanish latte"}
+
+    def test_detects_duplicate_that_differs_only_by_extra_whitespace(self):
+        Product.objects.create(name="Spanish  Latte", price="120.00")
+        Product.objects.create(name="Spanish Latte", price="120.00")
+
+        groups = services.find_duplicate_product_names()
+
+        assert len(groups) == 1
+        assert len(groups[0]["products"]) == 2
+
+    def test_does_not_flag_a_single_product_as_a_duplicate_of_itself(self):
+        Product.objects.create(name="Spanish Latte", price="120.00")
+        assert services.find_duplicate_product_names() == []
+
 
 class TestInventoryMonitoringView:
     def test_branch_staff_can_view_monitoring_for_their_own_branch(self, staff_client, branch):
