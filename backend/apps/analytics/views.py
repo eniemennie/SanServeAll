@@ -168,12 +168,13 @@ def reports_hub(request):
 
     Panel request (2026-11-17): the Sales & Trend CHART used to be a
     fixed "last 8 weeks" exception to the above -- it now also follows
-    Period/From/To, via get_sales_trend, which picks its own bucket
-    size (day/week/month) from how wide the selected window is rather
-    than always grouping by week (see that function's docstring). The
-    old fixed-window get_weekly_sales_trend is unchanged and still
+    Period/From/To, via get_reports_hub_sales_trend, which picks its own
+    bucket size (day/week/month) from how wide the selected window is
+    rather than always grouping by week (see that function's docstring).
+    The old fixed-window get_weekly_sales_trend is unchanged and still
     backs the separate, unfiltered Sales Analytics Dashboard
-    (sales_dashboard).
+    (sales_dashboard), which has its own differently-named trend
+    function, get_sales_trend, for Revision #115's granularity toggle.
     """
     f = _resolve_reports_hub_filters(request)
     selected_branch = f["selected_branch"]
@@ -184,7 +185,7 @@ def reports_hub(request):
     sales_summary = services.get_sales_summary(
         branch=selected_branch, days=days, date_from=effective_from, date_to=effective_to
     )
-    trend = services.get_sales_trend(
+    trend = services.get_reports_hub_sales_trend(
         branch=selected_branch, days=days, date_from=effective_from, date_to=effective_to
     )
     product_performance_rows = services.get_product_performance(
@@ -390,12 +391,22 @@ def reports_hub_export(request):
 def sales_dashboard(request):
     """Analytics Dashboard + Sales Analytics combined (Fig. 3-19, 3-28).
     Optional branch filter via ?branch=<id>, matching the Branch Filter
-    Dropdown pattern (Fig. 3-22) used elsewhere."""
+    Dropdown pattern (Fig. 3-22) used elsewhere.
+
+    Revision #115 (adviser's final review, December 2025 Sales Trend)
+    adds ?granularity=daily|weekly|monthly for the sales-trend chart,
+    same full-page-reload-on-GET idiom as ?branch= and the date-range
+    report (get_sales_history) -- this dashboard has no AJAX anywhere
+    today, so a new endpoint would be an inconsistent one-off."""
     branch_id = request.GET.get("branch")
     branch = Branch.objects.filter(pk=branch_id).first() if branch_id else None
 
+    granularity = request.GET.get("granularity", "weekly")
+    if granularity not in services.SALES_TREND_GRANULARITIES:
+        granularity = "weekly"
+
     summary = services.get_sales_summary(branch=branch)
-    trend = services.get_weekly_sales_trend(branch=branch)
+    trend = services.get_sales_trend(branch=branch, granularity=granularity)
     top_products = services.get_top_products(branch=branch)
     low_stock_count = services.get_low_stock_alert_count(branch) if branch else None
 
@@ -404,12 +415,18 @@ def sales_dashboard(request):
         "analytics/sales_dashboard.html",
         {
             "summary": summary,
-            "trend_labels_json": json.dumps([t["week_label"] for t in trend]),
+            "trend_labels_json": json.dumps([t["label"] for t in trend]),
             "trend_revenue_json": json.dumps([t["revenue"] for t in trend]),
             "top_products": top_products,
             "low_stock_count": low_stock_count,
             "branches": Branch.objects.filter(is_active=True, is_commissary=False),
             "selected_branch": branch,
+            "selected_granularity": granularity,
+            "granularity_options": [
+                ("daily", "Daily"),
+                ("weekly", "Weekly"),
+                ("monthly", "Monthly"),
+            ],
         },
     )
 

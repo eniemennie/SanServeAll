@@ -20,6 +20,30 @@ from apps.accounts.permissions import role_required
 from apps.forecasting import services
 from apps.forecasting.models import AIInsight
 from apps.inventory import services as inventory_services
+from apps.kahero_integration import services as kahero_services
+
+
+def _kahero_staleness_context():
+    """Revision #100 (KaHero Reconciliation): "a visible staleness warning
+    on forecasting/analytics screens." Forecasting/analytics for the
+    KaHero-import branch is only as fresh as its last successful import,
+    so every dashboard that shows forecasting/analytics data surfaces
+    this, regardless of which branch is currently selected in the topbar
+    -- a stale KaHero branch still affects the "All Branches" view these
+    dashboards default to.
+
+    Returns None when no branch is configured for KaHero imports at all
+    (nothing to warn about); otherwise a dict the templates check for
+    `is_stale` before rendering anything.
+    """
+    kahero_branch = Branch.objects.filter(is_kahero_branch=True).first()
+    if kahero_branch is None:
+        return None
+    return {
+        "branch": kahero_branch,
+        "last_sync_at": kahero_services.get_latest_sync(kahero_branch),
+        "is_stale": kahero_services.is_kahero_sync_stale(kahero_branch),
+    }
 
 
 @role_required(Role.OWNER_ADMIN)
@@ -64,6 +88,18 @@ def decision_support(request):
     # the list rather than sitting alongside an (impossible) remainder.
     no_sales_yesterday = not services.had_any_sales_yesterday(branch)
 
+    # Revision #100 (KaHero Reconciliation): the other-insight-types list
+    # below (DEMAND_SUMMARY etc., STOCKOUT_WARNING already broken out into
+    # restocking_alert_cards above) also needs a staleness badge for a
+    # stale KaHero-import branch, same reasoning as _kahero_staleness_context.
+    insights = services.annotate_insight_staleness(
+        AIInsight.objects.filter(branch=branch).exclude(
+            insight_type=AIInsight.InsightType.STOCKOUT_WARNING
+        )
+        if branch
+        else AIInsight.objects.exclude(insight_type=AIInsight.InsightType.STOCKOUT_WARNING)[:10]
+    )
+
     return render(
         request,
         "forecasting/decision_support.html",
@@ -92,19 +128,13 @@ def decision_support(request):
             # narrowed to any other insight type (currently just
             # DEMAND_SUMMARY, which nothing in this codebase actually
             # generates yet) so it keeps rendering exactly as before for
-            # those.
+            # those, and is wrapped in annotate_insight_staleness
+            # (Revision #100) for the same reason.
             "restocking_alert_cards": services.get_restocking_alert_cards(branch),
-            "insights": (
-                AIInsight.objects.filter(branch=branch).exclude(
-                    insight_type=AIInsight.InsightType.STOCKOUT_WARNING
-                )
-                if branch
-                else AIInsight.objects.exclude(insight_type=AIInsight.InsightType.STOCKOUT_WARNING)[
-                    :10
-                ]
-            ),
+            "insights": insights,
             "branches": Branch.objects.filter(is_active=True, is_commissary=False),
             "selected_branch": branch,
+            "kahero_sync": _kahero_staleness_context(),
         },
     )
 
@@ -139,6 +169,7 @@ def forecasting_dashboard(request):
             "forecast_model_breakdown": services.get_forecast_model_breakdown(forecast_groups),
             "branches": Branch.objects.filter(is_active=True, is_commissary=False),
             "selected_branch": branch,
+            "kahero_sync": _kahero_staleness_context(),
         },
     )
 
@@ -236,6 +267,7 @@ def resource_management_dashboard(request):
             "resource_status": resource_status,
             "category_labels_json": json.dumps(category_labels),
             "category_values_json": json.dumps(category_values),
+            "kahero_sync": _kahero_staleness_context(),
         },
     )
 

@@ -272,10 +272,12 @@ class TestWeeklySalesTrend:
         assert trend[0]["revenue"] == pytest.approx(400.00)
 
 
-class TestSalesTrend:
-    """get_sales_trend: the Reports Hub's own date-range-aware trend
-    chart data, distinct from the fixed-8-weeks get_weekly_sales_trend
-    (still used by the separate Sales Analytics Dashboard)."""
+class TestReportsHubSalesTrend:
+    """get_reports_hub_sales_trend: the Reports Hub's own date-range-aware
+    trend chart data, distinct from the fixed-8-weeks get_weekly_sales_trend
+    (still used by the separate Sales Analytics Dashboard) and from
+    get_sales_trend (Revision #115's Sales Analytics Dashboard granularity
+    toggle, tested separately below)."""
 
     def test_short_range_buckets_by_day(self, branch, cashier, latte):
         _completed_sale(
@@ -287,7 +289,7 @@ class TestSalesTrend:
             amount_tendered="250.00",
             when=timezone.make_aware(datetime(2026, 11, 6, 10, 0)),
         )
-        trend = services.get_sales_trend(
+        trend = services.get_reports_hub_sales_trend(
             branch=branch, date_from=date(2026, 11, 6), date_to=date(2026, 11, 7)
         )
         assert trend["granularity"] == "day"
@@ -305,7 +307,7 @@ class TestSalesTrend:
             amount_tendered="125.00",
             when=timezone.make_aware(datetime(2026, 9, 1, 10, 0)),
         )
-        trend = services.get_sales_trend(
+        trend = services.get_reports_hub_sales_trend(
             branch=branch, date_from=date(2026, 8, 1), date_to=date(2026, 10, 15)
         )
         assert trend["granularity"] == "week"
@@ -323,7 +325,7 @@ class TestSalesTrend:
             amount_tendered="125.00",
             when=timezone.make_aware(datetime(2024, 6, 15, 10, 0)),
         )
-        trend = services.get_sales_trend(
+        trend = services.get_reports_hub_sales_trend(
             branch=branch, date_from=date(2024, 1, 1), date_to=date(2025, 12, 31)
         )
         assert trend["granularity"] == "month"
@@ -332,7 +334,7 @@ class TestSalesTrend:
         assert trend["points"][5]["revenue"] == pytest.approx(125.00)  # June 2024
 
     def test_zero_revenue_buckets_are_included_not_skipped(self, branch, cashier, latte):
-        trend = services.get_sales_trend(
+        trend = services.get_reports_hub_sales_trend(
             branch=branch, date_from=date(2026, 11, 1), date_to=date(2026, 11, 5)
         )
         assert trend["granularity"] == "day"
@@ -351,7 +353,7 @@ class TestSalesTrend:
             discount_amount="20",
             when=timezone.make_aware(datetime(2026, 11, 6, 10, 0)),
         )
-        trend = services.get_sales_trend(
+        trend = services.get_reports_hub_sales_trend(
             branch=branch, date_from=date(2026, 11, 6), date_to=date(2026, 11, 6)
         )
         assert trend["points"][0]["revenue"] == pytest.approx(400.00)
@@ -364,7 +366,7 @@ class TestSalesTrend:
         _completed_sale(
             branch, cashier, latte, quantity=1, unit_price="125.00", amount_tendered="125.00"
         )
-        trend = services.get_sales_trend(branch=branch, days=7)
+        trend = services.get_reports_hub_sales_trend(branch=branch, days=7)
         assert trend["granularity"] == "day"
         assert sum(p["revenue"] for p in trend["points"]) == pytest.approx(125.00)
 
@@ -412,17 +414,17 @@ class TestSalesSummaryAndTrendQueryCount:
 
         assert len(ctx_many.captured_queries) == baseline_queries
 
-    def test_get_sales_trend_query_count_does_not_scale_with_transaction_count(
+    def test_get_reports_hub_sales_trend_query_count_does_not_scale_with_transaction_count(
         self, branch, cashier, latte
     ):
         self._sell(branch, cashier, latte, 3)
         with CaptureQueriesContext(connection) as ctx_few:
-            services.get_sales_trend(branch=branch, days=7)
+            services.get_reports_hub_sales_trend(branch=branch, days=7)
         baseline_queries = len(ctx_few.captured_queries)
 
         self._sell(branch, cashier, latte, 25)
         with CaptureQueriesContext(connection) as ctx_many:
-            services.get_sales_trend(branch=branch, days=7)
+            services.get_reports_hub_sales_trend(branch=branch, days=7)
 
         assert len(ctx_many.captured_queries) == baseline_queries
 
@@ -541,6 +543,67 @@ class TestWeeklySalesTrendQueryCount:
             services.get_sales_summary_with_toggles(branch=None)
 
         assert len(ctx_many.captured_queries) == baseline_queries
+
+
+class TestSalesTrendGranularity:
+    """Revision #115 (adviser's final review, December 2025 Sales Trend):
+    the sales-trend chart needs a daily/weekly/monthly granularity
+    toggle, not just the original fixed 8-week view."""
+
+    def test_default_granularity_matches_the_original_8_week_view(self, branch, cashier, latte):
+        trend = services.get_sales_trend(branch=branch)
+        assert len(trend) == 8
+
+    def test_daily_granularity_defaults_to_30_buckets(self, branch, cashier, latte):
+        trend = services.get_sales_trend(branch=branch, granularity="daily")
+        assert len(trend) == 30
+
+    def test_monthly_granularity_defaults_to_12_buckets(self, branch, cashier, latte):
+        trend = services.get_sales_trend(branch=branch, granularity="monthly")
+        assert len(trend) == 12
+
+    def test_an_unrecognized_granularity_falls_back_to_weekly(self, branch, cashier, latte):
+        trend = services.get_sales_trend(branch=branch, granularity="yearly")
+        assert len(trend) == 8
+
+    def test_periods_overrides_the_default_bucket_count(self, branch, cashier, latte):
+        trend = services.get_sales_trend(branch=branch, granularity="daily", periods=5)
+        assert len(trend) == 5
+
+    def test_daily_bucket_isolates_a_single_days_sales(self, branch, cashier, latte):
+        _completed_sale(
+            branch, cashier, latte, quantity=1, unit_price="125.00", amount_tendered="125.00"
+        )
+        trend = services.get_sales_trend(branch=branch, granularity="daily", periods=1)
+        assert trend[0]["revenue"] == pytest.approx(125.00)
+
+    def test_monthly_bucket_is_a_real_calendar_month_not_a_30_day_chunk(
+        self, branch, cashier, latte
+    ):
+        """A sale from over a month ago by the calendar, but within the
+        last 30 days by day-count, must NOT land in "this month"'s
+        bucket -- monthly buckets are genuine calendar months."""
+        now = timezone.now()
+        first_of_this_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        last_month_sale_time = first_of_this_month - timedelta(days=1)
+        _completed_sale(
+            branch,
+            cashier,
+            latte,
+            quantity=1,
+            unit_price="125.00",
+            amount_tendered="125.00",
+            when=last_month_sale_time,
+        )
+
+        trend = services.get_sales_trend(branch=branch, granularity="monthly", periods=2)
+
+        assert trend[0]["revenue"] == pytest.approx(125.00)  # last month's bucket
+        assert trend[1]["revenue"] == pytest.approx(0.00)  # this month's bucket, so far empty
+
+    def test_monthly_label_names_the_calendar_month(self, branch, cashier, latte):
+        trend = services.get_sales_trend(branch=branch, granularity="monthly", periods=1)
+        assert trend[0]["label"] == timezone.now().strftime("%b %Y")
 
 
 class TestTopProducts:
@@ -812,6 +875,23 @@ class TestSalesDashboardView:
     def test_branch_filter_shows_low_stock_count(self, owner_client, branch):
         response = owner_client.get(reverse("analytics:sales_dashboard"), {"branch": branch.pk})
         assert response.status_code == 200
+
+    def test_defaults_to_weekly_granularity(self, owner_client):
+        response = owner_client.get(reverse("analytics:sales_dashboard"))
+        assert response.context["selected_granularity"] == "weekly"
+
+    @pytest.mark.parametrize("granularity", ["daily", "weekly", "monthly"])
+    def test_accepts_each_valid_granularity(self, owner_client, granularity):
+        response = owner_client.get(
+            reverse("analytics:sales_dashboard"), {"granularity": granularity}
+        )
+        assert response.status_code == 200
+        assert response.context["selected_granularity"] == granularity
+
+    def test_an_unrecognized_granularity_falls_back_to_weekly(self, owner_client):
+        response = owner_client.get(reverse("analytics:sales_dashboard"), {"granularity": "bogus"})
+        assert response.status_code == 200
+        assert response.context["selected_granularity"] == "weekly"
 
 
 class TestProductPerformanceView:
@@ -2273,7 +2353,7 @@ class TestDemoDataInclusionAndLabeling:
             branch, demo_user, latte, quantity=50, unit_price="125.00", amount_tendered="6250.00"
         )
 
-        trend = services.get_sales_trend(branch=branch, days=30)
+        trend = services.get_reports_hub_sales_trend(branch=branch, days=30)
         total_revenue = sum(p["revenue"] for p in trend["points"])
         assert total_revenue == pytest.approx(125.00)
 

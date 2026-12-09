@@ -376,6 +376,7 @@
                             <div class="small py-1 {% if not forloop.last %}border-bottom{% endif %}">
                                 {{ insight.message }}
                                 {% if not insight.generated_by_ai %}<span class="text-muted">(template-generated)</span>{% endif %}
+                                {% if insight.is_stale %}<span class="text-muted">&mdash; stale</span>{% endif %}
                             </div>
                             {% endfor %}
                         </div>

@@ -28,6 +28,24 @@ class Forecast(models.Model):
     # validation (Phase 3's "MAE/RMSE validation" decision, applied
     # honestly rather than faked when data is too sparse to support it).
     mae = models.FloatField(null=True, blank=True)
+    # Normalized MAE (MAE / mean actual demand over the holdout window) --
+    # a scale-free accuracy measure that's comparable across products
+    # with very different demand levels, which raw MAE alone is not
+    # (Revision #66, adviser's final review). Null under the exact same
+    # conditions as `mae` (not enough history to hold anything out), plus
+    # one more: when mean actual demand over the holdout window is 0,
+    # since the ratio would be undefined -- see
+    # forecast_model._compute_holdout_errors for the full reasoning.
+    nmae = models.FloatField(null=True, blank=True)
+    # MAE/NMAE of the naive 14-day-average method over the exact same
+    # train/holdout split used for `mae`/`nmae` above -- the baseline
+    # Holt-Winters is meant to improve on (Revision #69, adviser's final
+    # review: "Compare Holt-Winters against the existing naive
+    # forecasting method using the same products and historical testing
+    # periods. Report whether Holt-Winters provides a measurable
+    # improvement."). Null under the same conditions as mae/nmae.
+    naive_mae = models.FloatField(null=True, blank=True)
+    naive_nmae = models.FloatField(null=True, blank=True)
     generated_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

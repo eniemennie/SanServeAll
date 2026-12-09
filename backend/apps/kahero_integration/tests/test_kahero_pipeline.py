@@ -5,6 +5,7 @@ views (Row 7.1, 7.4).
 """
 
 import io
+from decimal import Decimal
 from unittest.mock import patch
 
 import pandas as pd
@@ -423,3 +424,146 @@ class TestDashboardView:
         client.force_login(staff)
         response = client.get(reverse("kahero:dashboard"))
         assert response.status_code == 403
+
+    def test_dashboard_shows_latest_sync_for_the_kahero_branch(
+        self, owner_client, kahero_branch, owner, product
+    ):
+        """Revision #100 (KaHero Reconciliation): the "latest successful
+        sync" indicator per branch."""
+        services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
+
+        response = owner_client.get(reverse("kahero:dashboard"))
+        assert b"Latest Successful Sync" in response.content
+        assert b"Up to date" in response.content
+
+    def test_dashboard_flags_a_branch_with_no_completed_batch_as_stale(
+        self, owner_client, kahero_branch
+    ):
+        response = owner_client.get(reverse("kahero:dashboard"))
+        assert b"Stale" in response.content
+
+
+class TestLatestSyncAndStaleness:
+    """Revision #100 (KaHero Reconciliation): "a 'latest successful sync'
+    indicator per branch" and "a visible staleness warning"."""
+
+    def test_get_latest_sync_is_none_with_no_completed_batch(self, kahero_branch):
+        assert services.get_latest_sync(kahero_branch) is None
+
+    def test_get_latest_sync_returns_the_most_recent_completed_batch(
+        self, kahero_branch, owner, product
+    ):
+        services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
+        batch = KaheroImportBatch.objects.get(branch=kahero_branch)
+
+        assert services.get_latest_sync(kahero_branch) == batch.completed_at
+
+    def test_get_latest_sync_ignores_a_failed_batch(self, kahero_branch, owner):
+        bad_file = SimpleUploadedFile(
+            "bad.csv", b"not,even,valid\nheaders", content_type="text/csv"
+        )
+        services.process_kahero_upload(kahero_branch, owner, bad_file)
+
+        assert services.get_latest_sync(kahero_branch) is None
+
+    def test_a_non_kahero_branch_is_never_stale(self):
+        branch = Branch.objects.create(name="Batangas", code="BATANGAS")
+        assert services.is_kahero_sync_stale(branch) is False
+
+    def test_kahero_branch_with_no_completed_batch_is_stale(self, kahero_branch):
+        assert services.is_kahero_sync_stale(kahero_branch) is True
+
+    def test_kahero_branch_synced_recently_is_not_stale(self, kahero_branch, owner, product):
+        services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
+        assert services.is_kahero_sync_stale(kahero_branch) is False
+
+    def test_kahero_branch_synced_over_a_week_ago_is_stale(self, kahero_branch, owner, product):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
+        batch = KaheroImportBatch.objects.get(branch=kahero_branch)
+        KaheroImportBatch.objects.filter(pk=batch.pk).update(
+            completed_at=timezone.now() - timedelta(days=8)
+        )
+
+        assert services.is_kahero_sync_stale(kahero_branch) is True
+
+
+class TestReconcileBatch:
+    """Revision #100 (KaHero Reconciliation): "a report comparing imported
+    revenue/qty/transaction counts against the original export file.\" """
+
+    def test_fully_matching_batch_has_no_drift(self, kahero_branch, owner, product):
+        batch = services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
+
+        result = services.reconcile_batch(batch)
+
+        assert result["matched_in_db"] == 2
+        assert result["missing_from_db"] == 0
+        assert result["file_unresolved_rows"] == 0
+        assert result["revenue_diff"] == Decimal("0.00")
+        assert result["file_revenue"] == Decimal("375.00")  # (2 + 1) * 125.00
+        assert result["db_revenue"] == Decimal("375.00")
+
+    def test_detects_a_transaction_deleted_after_import(self, kahero_branch, owner, product):
+        """The actual reconciliation signal: something the file recorded
+        as imported no longer has a matching database row -- the stored
+        success_count alone could never catch this, since it only
+        reflects what happened at ingestion time."""
+        batch = services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
+        SalesTransaction.objects.filter(branch=kahero_branch).first().delete()
+
+        result = services.reconcile_batch(batch)
+
+        assert result["matched_in_db"] == 1
+        assert result["missing_from_db"] == 1
+        assert result["revenue_diff"] < 0  # database now has less revenue than the file states
+
+    def test_unresolved_rows_are_reported_separately_from_missing_rows(self, kahero_branch, owner):
+        csv_text = (
+            "transaction_date,product_name,quantity,unit_price\n"
+            "2026-08-01,Nonexistent Product,2,50.00\n"
+        )
+        batch = services.process_kahero_upload(kahero_branch, owner, _make_csv(csv_text))
+
+        result = services.reconcile_batch(batch)
+
+        assert result["file_unresolved_rows"] == 1
+        assert result["matched_in_db"] == 0
+        assert result["missing_from_db"] == 0
+
+    def test_returns_none_when_the_original_file_is_gone(self, kahero_branch, owner, product):
+        batch = services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
+        batch.uploaded_file.delete(save=True)
+
+        assert services.reconcile_batch(batch) is None
+
+
+class TestBatchReconcileView:
+    def test_owner_can_view_reconciliation(self, owner_client, kahero_branch, owner, product):
+        batch = services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
+
+        response = owner_client.get(reverse("kahero:batch_reconcile", args=[batch.pk]))
+        assert response.status_code == 200
+        assert b"Matched in Database" in response.content
+
+    def test_non_owner_cannot_view_reconciliation(self, client, kahero_branch, owner, product):
+        batch = services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
+        role = Role.objects.create(name=Role.BRANCH_STAFF)
+        staff = User.objects.create_user(username="staff1", password="testpass123", role=role)
+        client.force_login(staff)
+
+        response = client.get(reverse("kahero:batch_reconcile", args=[batch.pk]))
+        assert response.status_code == 403
+
+    def test_handles_a_missing_original_file_without_crashing(
+        self, owner_client, kahero_branch, owner, product
+    ):
+        batch = services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
+        batch.uploaded_file.delete(save=True)
+
+        response = owner_client.get(reverse("kahero:batch_reconcile", args=[batch.pk]))
+        assert response.status_code == 200
+        assert b"no longer available" in response.content

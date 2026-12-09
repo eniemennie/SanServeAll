@@ -5,6 +5,8 @@ pytest-django==4.9.0
 black==26.5.1
 isort==8.0.1
 flake8==7.3.0
+playwright==1.63.0
+pyee==13.0.1
 
 iniconfig==2.3.0
 mccabe==0.7.0

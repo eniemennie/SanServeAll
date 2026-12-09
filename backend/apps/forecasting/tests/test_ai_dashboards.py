@@ -411,6 +411,10 @@ class TestGetForecastingDashboardSummary:
         summary = services.get_forecasting_dashboard_summary(branch)
         assert summary["predictions_made"] == 0
         assert summary["avg_mae"] is None
+        assert summary["avg_naive_mae"] is None
+        assert summary["avg_naive_nmae"] is None
+        assert summary["nmae_improvement_pct"] is None
+        assert summary["holtwinters_beats_naive"] is None
 
     def test_counts_predictions_and_model_types(self, branch, latte):
         cake = Product.objects.create(name="Cake", price="140.00")
@@ -436,6 +440,73 @@ class TestGetForecastingDashboardSummary:
         assert summary["model_count"] == 1
         assert summary["naive_count"] == 1
         assert summary["avg_mae"] == 1.5
+
+    def test_baseline_comparison_reports_measurable_improvement(self, branch, latte):
+        # Holt-Winters' NMAE is well below the naive baseline's NMAE over
+        # the same holdout split -- should be reported as a measurable
+        # improvement (Revision #69).
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=8.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=1.0,
+            nmae=0.10,
+            naive_mae=3.0,
+            naive_nmae=0.30,
+        )
+
+        summary = services.get_forecasting_dashboard_summary(branch)
+        assert summary["avg_naive_mae"] == 3.0
+        assert summary["avg_naive_nmae"] == 0.30
+        assert summary["nmae_improvement_pct"] == pytest.approx(66.7, abs=0.1)
+        assert summary["holtwinters_beats_naive"] is True
+
+    def test_baseline_comparison_reports_no_improvement_when_naive_is_as_good(self, branch, latte):
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=8.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=1.0,
+            nmae=0.20,
+            naive_mae=1.0,
+            naive_nmae=0.20,
+        )
+
+        summary = services.get_forecasting_dashboard_summary(branch)
+        assert summary["nmae_improvement_pct"] == 0.0
+        assert summary["holtwinters_beats_naive"] is False
+
+    def test_baseline_comparison_excludes_rows_missing_naive_values(self, branch, latte):
+        cake = Product.objects.create(name="Cake", price="140.00")
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=8.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=1.0,
+            nmae=0.10,
+            naive_mae=3.0,
+            naive_nmae=0.30,
+        )
+        # A NAIVE_AVERAGE fallback row with no holdout metrics at all
+        # (insufficient history) -- must not pollute the baseline
+        # averages with None values.
+        Forecast.objects.create(
+            branch=branch,
+            product=cake,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=3.0,
+            model_used="NAIVE_AVERAGE",
+        )
+
+        summary = services.get_forecasting_dashboard_summary(branch)
+        assert summary["avg_naive_mae"] == 3.0
+        assert summary["avg_naive_nmae"] == 0.30
 
 
 class TestGetWeeklyDemandPattern:
@@ -1860,3 +1931,86 @@ class TestDecisionSupportShellContext:
         fails before the fix (no such link existed), passes after."""
         response = owner_client.get(reverse("accounts:admin_dashboard"))
         assert reverse("forecasting:decision_support") in response.content.decode()
+
+
+class TestKaheroStalenessBanner:
+    """Revision #100 (KaHero Reconciliation): "a visible staleness
+    warning on forecasting/analytics screens" -- all three AI-powered
+    dashboards surface this for the KaHero-import branch, since
+    forecasting/analytics for that branch is only as fresh as its last
+    successful import."""
+
+    @pytest.fixture
+    def kahero_branch(self):
+        return Branch.objects.create(name="Alangilan", code="ALANGILAN", is_kahero_branch=True)
+
+    def _complete_a_sync(self, branch, when):
+        from apps.kahero_integration.models import KaheroImportBatch
+
+        return KaheroImportBatch.objects.create(
+            branch=branch,
+            uploaded_by=self._owner_user(),
+            uploaded_file="kahero_imports/fixture.csv",
+            original_filename="fixture.csv",
+            status=KaheroImportBatch.Status.COMPLETED,
+            total_rows=1,
+            success_count=1,
+            completed_at=when,
+        )
+
+    def _owner_user(self):
+        role, _ = Role.objects.get_or_create(name=Role.OWNER_ADMIN)
+        return User.objects.create_user(
+            username=f"kahero_uploader_{User.objects.count()}", password="testpass123", role=role
+        )
+
+    @pytest.mark.parametrize(
+        "view_name",
+        [
+            "forecasting:decision_support",
+            "forecasting:forecasting_dashboard",
+            "forecasting:resource_management_dashboard",
+        ],
+    )
+    def test_no_banner_when_kahero_branch_synced_recently(
+        self, owner_client, kahero_branch, view_name
+    ):
+        self._complete_a_sync(kahero_branch, timezone.now())
+
+        response = owner_client.get(reverse(view_name))
+        assert b"is stale" not in response.content
+
+    @pytest.mark.parametrize(
+        "view_name",
+        [
+            "forecasting:decision_support",
+            "forecasting:forecasting_dashboard",
+            "forecasting:resource_management_dashboard",
+        ],
+    )
+    def test_banner_shown_when_kahero_branch_has_never_synced(
+        self, owner_client, kahero_branch, view_name
+    ):
+        response = owner_client.get(reverse(view_name))
+        assert b"is stale" in response.content
+        assert kahero_branch.name.encode() in response.content
+
+    @pytest.mark.parametrize(
+        "view_name",
+        [
+            "forecasting:decision_support",
+            "forecasting:forecasting_dashboard",
+            "forecasting:resource_management_dashboard",
+        ],
+    )
+    def test_banner_shown_when_kahero_branch_synced_over_a_week_ago(
+        self, owner_client, kahero_branch, view_name
+    ):
+        self._complete_a_sync(kahero_branch, timezone.now() - timedelta(days=8))
+
+        response = owner_client.get(reverse(view_name))
+        assert b"is stale" in response.content
+
+    def test_no_banner_at_all_when_no_branch_is_configured_for_kahero(self, owner_client):
+        response = owner_client.get(reverse("forecasting:forecasting_dashboard"))
+        assert b"is stale" not in response.content
