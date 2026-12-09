@@ -34,6 +34,14 @@
     </div>
 </div>
 
+{% if kahero_sync.is_stale %}
+<div class="alert alert-warning py-2 mb-3">
+    {{ kahero_sync.branch.name }}'s KaHero import is stale &mdash;
+    {% if kahero_sync.last_sync_at %}last synced {{ kahero_sync.last_sync_at }}{% else %}never synced{% endif %}.
+    Figures for that branch may not reflect recent sales. <a href="{% url 'kahero:upload' %}">Upload a new export</a>.
+</div>
+{% endif %}
+
 <div class="row g-3 mb-4">
     <div class="col-md-3">
         <div class="jc-card p-3 text-center">

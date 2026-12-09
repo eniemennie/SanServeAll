@@ -582,3 +582,86 @@ class TestDecisionSupportShellContext:
         some 'insights' key that doesn't exist in the sidebar."""
         response = owner_client.get(reverse("forecasting:decision_support"))
         assert response.context["active_nav"] == "forecast"
+
+
+class TestKaheroStalenessBanner:
+    """Revision #100 (KaHero Reconciliation): "a visible staleness
+    warning on forecasting/analytics screens" -- all three AI-powered
+    dashboards surface this for the KaHero-import branch, since
+    forecasting/analytics for that branch is only as fresh as its last
+    successful import."""
+
+    @pytest.fixture
+    def kahero_branch(self):
+        return Branch.objects.create(name="Alangilan", code="ALANGILAN", is_kahero_branch=True)
+
+    def _complete_a_sync(self, branch, when):
+        from apps.kahero_integration.models import KaheroImportBatch
+
+        return KaheroImportBatch.objects.create(
+            branch=branch,
+            uploaded_by=self._owner_user(),
+            uploaded_file="kahero_imports/fixture.csv",
+            original_filename="fixture.csv",
+            status=KaheroImportBatch.Status.COMPLETED,
+            total_rows=1,
+            success_count=1,
+            completed_at=when,
+        )
+
+    def _owner_user(self):
+        role, _ = Role.objects.get_or_create(name=Role.OWNER_ADMIN)
+        return User.objects.create_user(
+            username=f"kahero_uploader_{User.objects.count()}", password="testpass123", role=role
+        )
+
+    @pytest.mark.parametrize(
+        "view_name",
+        [
+            "forecasting:decision_support",
+            "forecasting:forecasting_dashboard",
+            "forecasting:resource_management_dashboard",
+        ],
+    )
+    def test_no_banner_when_kahero_branch_synced_recently(
+        self, owner_client, kahero_branch, view_name
+    ):
+        self._complete_a_sync(kahero_branch, timezone.now())
+
+        response = owner_client.get(reverse(view_name))
+        assert b"is stale" not in response.content
+
+    @pytest.mark.parametrize(
+        "view_name",
+        [
+            "forecasting:decision_support",
+            "forecasting:forecasting_dashboard",
+            "forecasting:resource_management_dashboard",
+        ],
+    )
+    def test_banner_shown_when_kahero_branch_has_never_synced(
+        self, owner_client, kahero_branch, view_name
+    ):
+        response = owner_client.get(reverse(view_name))
+        assert b"is stale" in response.content
+        assert kahero_branch.name.encode() in response.content
+
+    @pytest.mark.parametrize(
+        "view_name",
+        [
+            "forecasting:decision_support",
+            "forecasting:forecasting_dashboard",
+            "forecasting:resource_management_dashboard",
+        ],
+    )
+    def test_banner_shown_when_kahero_branch_synced_over_a_week_ago(
+        self, owner_client, kahero_branch, view_name
+    ):
+        self._complete_a_sync(kahero_branch, timezone.now() - timedelta(days=8))
+
+        response = owner_client.get(reverse(view_name))
+        assert b"is stale" in response.content
+
+    def test_no_banner_at_all_when_no_branch_is_configured_for_kahero(self, owner_client):
+        response = owner_client.get(reverse("forecasting:forecasting_dashboard"))
+        assert b"is stale" not in response.content
