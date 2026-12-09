@@ -79,6 +79,9 @@ def build_escpos_receipt(transaction):
     lines = [_INIT, _ALIGN_CENTER, _BOLD_ON, _DOUBLE_SIZE_ON]
     lines.append(_safe_ascii(settings_obj.business_name) + b"\n")
     lines.append(_DOUBLE_SIZE_OFF + _BOLD_OFF)
+    lines.append(_safe_ascii("Sales Invoice") + b"\n")
+    lines.append(_safe_ascii("Not an Official Receipt") + b"\n")
+    lines.append(_safe_ascii("(not BIR-registered)") + b"\n")
 
     if settings_obj.business_address:
         lines.append(_safe_ascii(settings_obj.business_address) + b"\n")
