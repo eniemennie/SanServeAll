@@ -358,9 +358,7 @@ class TestAnnotateInsightStaleness:
             message="steady demand",
         )
 
-        [annotated] = services.annotate_insight_staleness(
-            AIInsight.objects.filter(pk=insight.pk)
-        )
+        [annotated] = services.annotate_insight_staleness(AIInsight.objects.filter(pk=insight.pk))
 
         assert annotated.is_stale is False
 
@@ -374,9 +372,7 @@ class TestAnnotateInsightStaleness:
             generated_at=timezone.now() - timedelta(hours=25)
         )
 
-        [annotated] = services.annotate_insight_staleness(
-            AIInsight.objects.filter(pk=insight.pk)
-        )
+        [annotated] = services.annotate_insight_staleness(AIInsight.objects.filter(pk=insight.pk))
 
         assert annotated.is_stale is True
 
@@ -390,9 +386,7 @@ class TestAnnotateInsightStaleness:
             generated_at=timezone.now() - timedelta(hours=23)
         )
 
-        [annotated] = services.annotate_insight_staleness(
-            AIInsight.objects.filter(pk=insight.pk)
-        )
+        [annotated] = services.annotate_insight_staleness(AIInsight.objects.filter(pk=insight.pk))
 
         assert annotated.is_stale is False
 
