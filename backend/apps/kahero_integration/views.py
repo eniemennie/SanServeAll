@@ -39,7 +39,12 @@ def upload_batch(request):
 @role_required(Role.OWNER_ADMIN)
 def batch_dashboard(request):
     """Batch Processing Analytics Dashboard (Row 7.4): every upload's
-    status, row counts, and quality rate at a glance."""
+    status, row counts, and quality rate at a glance.
+
+    Revision #100 (KaHero Reconciliation) adds the "latest successful
+    sync" for the KaHero branch plus a staleness flag -- this dashboard
+    is the natural home for it, alongside every other fact about the
+    import pipeline's health."""
     batches = KaheroImportBatch.objects.select_related("branch", "uploaded_by")
 
     total_batches = batches.count()
@@ -49,6 +54,10 @@ def batch_dashboard(request):
     }
     total_rows_received = sum(b.total_rows for b in batches)
 
+    kahero_branch = Branch.objects.filter(is_kahero_branch=True).first()
+    last_sync_at = services.get_latest_sync(kahero_branch) if kahero_branch else None
+    sync_is_stale = services.is_kahero_sync_stale(kahero_branch) if kahero_branch else False
+
     return render(
         request,
         "kahero_integration/dashboard.html",
@@ -57,6 +66,9 @@ def batch_dashboard(request):
             "total_batches": total_batches,
             "status_counts": status_counts,
             "total_rows_received": total_rows_received,
+            "kahero_branch": kahero_branch,
+            "last_sync_at": last_sync_at,
+            "sync_is_stale": sync_is_stale,
         },
     )
 
@@ -68,3 +80,19 @@ def batch_detail(request, batch_id):
     a single opaque success/fail flag."""
     batch = get_object_or_404(KaheroImportBatch, pk=batch_id)
     return render(request, "kahero_integration/batch_detail.html", {"batch": batch})
+
+
+@role_required(Role.OWNER_ADMIN)
+def batch_reconcile(request, batch_id):
+    """Revision #100 (KaHero Reconciliation): re-derives this batch's
+    totals from its own stored export file and compares them against
+    what's actually in the database right now, rather than trusting only
+    the counters recorded at ingestion time (which can't see a sales
+    record edited or deleted afterward)."""
+    batch = get_object_or_404(KaheroImportBatch, pk=batch_id)
+    reconciliation = services.reconcile_batch(batch)
+    return render(
+        request,
+        "kahero_integration/batch_reconcile.html",
+        {"batch": batch, "reconciliation": reconciliation},
+    )

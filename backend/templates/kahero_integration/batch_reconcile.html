@@ -1,0 +1,80 @@
+{% extends "admin_base.html" %}
+{% block admin_title %}Reconcile Batch #{{ batch.pk }}{% endblock %}
+{% block admin_content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 mb-0" style="color: var(--jc-text);">Reconcile Batch #{{ batch.pk }}</h1>
+    <a href="{% url 'kahero:batch_detail' batch.pk %}" class="btn btn-jc-outline btn-sm">Back to Batch</a>
+</div>
+
+<p class="text-muted small mb-3">
+    Re-reads this batch's own uploaded file ({{ batch.original_filename }}) and compares it against what's
+    actually recorded in the database right now &mdash; not just the counters saved when this batch first ran,
+    which can't see a sale that was later edited or deleted.
+</p>
+
+{% if reconciliation is None %}
+<div class="jc-card p-3">
+    <p class="text-muted mb-0">
+        This batch's original file is no longer available, so it can't be re-checked against the database.
+        The counters recorded at import time ({{ batch.success_count }} succeeded / {{ batch.error_count }} failed
+        of {{ batch.total_rows }}) are all that remain.
+    </p>
+</div>
+{% else %}
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="jc-card p-3 text-center">
+            <div class="text-muted small">Rows in File</div>
+            <div class="fs-4 fw-bold">{{ reconciliation.file_total_rows }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="jc-card p-3 text-center">
+            <div class="text-muted small">Matched in Database</div>
+            <div class="fs-4 fw-bold" style="color: var(--jc-adequate);">{{ reconciliation.matched_in_db }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="jc-card p-3 text-center">
+            <div class="text-muted small">Missing from Database</div>
+            <div class="fs-4 fw-bold" style="color: {% if reconciliation.missing_from_db %}var(--jc-critical){% else %}var(--jc-adequate){% endif %};">
+                {{ reconciliation.missing_from_db }}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="jc-card p-3 text-center">
+            <div class="text-muted small">Unresolved Rows (today)</div>
+            <div class="fs-4 fw-bold">{{ reconciliation.file_unresolved_rows }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="jc-card p-3 mb-3">
+    <div class="fw-semibold mb-2">Revenue</div>
+    <dl class="row mb-0">
+        <dt class="col-sm-4">File-derived revenue</dt>
+        <dd class="col-sm-8">&#8369;{{ reconciliation.file_revenue }}</dd>
+        <dt class="col-sm-4">Recorded in database</dt>
+        <dd class="col-sm-8">&#8369;{{ reconciliation.db_revenue }}</dd>
+        <dt class="col-sm-4">Difference</dt>
+        <dd class="col-sm-8 mb-0" style="color: {% if reconciliation.revenue_diff != 0 %}var(--jc-critical){% else %}var(--jc-adequate){% endif %};">
+            &#8369;{{ reconciliation.revenue_diff }}
+        </dd>
+    </dl>
+</div>
+
+{% if reconciliation.missing_from_db %}
+<div class="alert alert-warning py-2 mb-0">
+    {{ reconciliation.missing_from_db }} row(s) that this file records no longer have a matching sale in the
+    database -- they may have been voided, edited, or deleted since this batch was imported. Review before
+    relying on this batch's figures.
+</div>
+{% else %}
+<div class="jc-card p-3 mb-0">
+    <p class="text-muted mb-0">Every resolvable row in this file still has a matching record in the database.</p>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
