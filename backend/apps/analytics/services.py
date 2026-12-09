@@ -4,7 +4,7 @@ over data that already exists in pos, inventory, and production -- no new
 models, this module only reports on what other modules already record.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.db.models import F, Sum
@@ -85,6 +85,94 @@ def get_weekly_sales_trend(branch=None, weeks=8):
 
         revenue = sum((txn.grand_total for txn in transactions), Decimal("0.00"))
         trend.append({"week_label": week_start.strftime("%b %d"), "revenue": float(revenue)})
+
+    return trend
+
+
+# Revision #115 (adviser's final review, December 2025 Sales Trend): the
+# flagged chart ("Fig. 3-28"'s own sales-trend graph, not the separate
+# arbitrary-date-range report in get_sales_history below) only ever
+# exposed a fixed 8-week view -- no monthly/daily granularity toggle. A
+# default period count per granularity so each toggle shows a sensible
+# window out of the box, not an arbitrary single-bucket chart.
+SALES_TREND_GRANULARITIES = ("daily", "weekly", "monthly")
+_SALES_TREND_DEFAULT_PERIODS = {"daily": 30, "weekly": 8, "monthly": 12}
+
+
+def _trailing_calendar_months(end_of_month, periods):
+    """`periods` real calendar months ending with the month `end_of_month`
+    falls in, oldest first -- each bucket is a genuine (Dec 1 -> Jan 1)
+    span rather than a fixed 30-day chunk, so a "monthly" bucket actually
+    lines up with a real calendar month (e.g. December 2025, which is
+    exactly what Revision #115 asks to verify against raw DB records)."""
+    year, month = end_of_month.year, end_of_month.month
+    months = []
+    for _ in range(periods):
+        months.append((year, month))
+        month -= 1
+        if month == 0:
+            month, year = 12, year - 1
+    months.reverse()
+
+    buckets = []
+    for year, month in months:
+        bucket_start = timezone.make_aware(datetime(year, month, 1))
+        next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
+        bucket_end = timezone.make_aware(datetime(next_year, next_month, 1))
+        buckets.append((bucket_start, bucket_end, bucket_start.strftime("%b %Y")))
+    return buckets
+
+
+def get_sales_trend(branch=None, granularity="weekly", periods=None):
+    """Revenue per day/week/month for the Sales Analytics Dashboard's
+    sales-trend chart (Revision #115) -- the general form of
+    get_weekly_sales_trend, with a choice of bucket size. Returned oldest
+    bucket first, so it plots left-to-right chronologically.
+
+    `granularity`: "daily", "weekly" (default, matches the chart's
+    original fixed behavior), or "monthly" -- anything else falls back
+    to "weekly" rather than raising, since this is driven by a GET query
+    param a person could hand-edit.
+    `periods`: how many buckets to return; defaults to a sensible window
+    per granularity (30 days / 8 weeks / 12 months) when omitted.
+
+    Same discount-aware grand_total revenue calculation as
+    get_weekly_sales_trend, for the same reason (a raw SalesItem SUM() is
+    the pre-discount subtotal, not what was actually collected) -- see
+    that function's docstring. Monthly buckets are real calendar months
+    (via _trailing_calendar_months), not 30-day chunks, since "monthly"
+    should mean an actual month.
+    """
+    if granularity not in SALES_TREND_GRANULARITIES:
+        granularity = "weekly"
+    if periods is None:
+        periods = _SALES_TREND_DEFAULT_PERIODS[granularity]
+
+    now = timezone.now()
+
+    if granularity == "monthly":
+        buckets = _trailing_calendar_months(now, periods)
+    else:
+        step = timedelta(days=1) if granularity == "daily" else timedelta(weeks=1)
+        buckets = []
+        for offset in range(periods - 1, -1, -1):
+            bucket_end = now - step * offset
+            bucket_start = bucket_end - step
+            buckets.append((bucket_start, bucket_end, bucket_start.strftime("%b %d")))
+
+    trend = []
+    for bucket_start, bucket_end, label in buckets:
+        transactions = SalesTransaction.objects.filter(
+            status=SalesTransaction.Status.COMPLETED,
+            completed_at__gte=bucket_start,
+            completed_at__lt=bucket_end,
+        )
+        if branch is not None:
+            transactions = transactions.filter(branch=branch)
+        transactions = transactions.prefetch_related("items")
+
+        revenue = sum((txn.grand_total for txn in transactions), Decimal("0.00"))
+        trend.append({"label": label, "revenue": float(revenue)})
 
     return trend
 

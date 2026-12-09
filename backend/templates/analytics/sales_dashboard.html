@@ -43,7 +43,17 @@
 {% endif %}
 
 <div class="jc-card p-3 mb-4">
-    <div class="fw-semibold mb-2">Weekly Sales Trend</div>
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <div class="fw-semibold">Sales Trend</div>
+        <div class="btn-group btn-group-sm" role="group">
+            {% for g, g_label in granularity_options %}
+            <a href="?granularity={{ g }}{% if selected_branch %}&branch={{ selected_branch.pk }}{% endif %}"
+               class="btn {% if selected_granularity == g %}btn-jc-primary{% else %}btn-jc-outline{% endif %}">
+                {{ g_label }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
     <canvas id="salesTrendChart" height="80"></canvas>
 </div>
 
