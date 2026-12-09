@@ -275,7 +275,8 @@ def create_product(
     # request for fuzzy/approximate matching.
     if Product.objects.filter(name__iexact=name).exists():
         raise InventoryServiceError(
-            f"A product named '{name}' already exists. Use the existing product instead of creating a duplicate."
+            f"A product named '{name}' already exists. "
+            "Use the existing product instead of creating a duplicate."
         )
 
     if unit_of_measure:
