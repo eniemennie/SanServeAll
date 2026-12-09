@@ -35,6 +35,7 @@ def run_forecast_for_product(branch, product, steps=7):
                 predicted_quantity=predicted_quantity,
                 model_used=result["model_used"],
                 mae=result["mae"],
+                nmae=result["nmae"],
             )
         )
     Forecast.objects.bulk_create(forecasts)
@@ -356,6 +357,7 @@ def get_forecasting_dashboard_summary(branch=None):
             "predictions_made": 0,
             "products_forecasted": 0,
             "avg_mae": None,
+            "avg_nmae": None,
             "avg_confidence_pct": None,
             "model_count": 0,
             "naive_count": 0,
@@ -363,6 +365,12 @@ def get_forecasting_dashboard_summary(branch=None):
 
     maes = [r.mae for r in rows if r.mae is not None]
     avg_mae = round(sum(maes) / len(maes), 2) if maes else None
+
+    # Averaging NMAE directly (not re-deriving it from avg_mae) --
+    # products are excluded individually when their own holdout window
+    # had zero mean demand, same rule as the per-row value.
+    nmaes = [r.nmae for r in rows if r.nmae is not None]
+    avg_nmae = round(sum(nmaes) / len(nmaes), 4) if nmaes else None
 
     confidences = []
     for r in rows:
@@ -375,6 +383,7 @@ def get_forecasting_dashboard_summary(branch=None):
         "predictions_made": len(rows),
         "products_forecasted": len({r.product_id for r in rows}),
         "avg_mae": avg_mae,
+        "avg_nmae": avg_nmae,
         "avg_confidence_pct": avg_confidence_pct,
         "model_count": sum(1 for r in rows if r.model_used.startswith("HoltWinters")),
         "naive_count": sum(1 for r in rows if r.model_used == "NAIVE_AVERAGE"),

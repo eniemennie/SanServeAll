@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from apps.accounts.models import Branch, Role, User
 from apps.forecasting import services
+from apps.forecasting.ml import forecast_model
 from apps.forecasting.ml.forecast_model import generate_forecast
 from apps.forecasting.ml.data_prep import build_daily_sales_series, has_sufficient_history
 from apps.forecasting.models import Forecast
@@ -127,6 +128,7 @@ class TestForecastModel:
         assert result["model_used"] == "NAIVE_AVERAGE"
         assert len(result["predicted_values"]) == 7
         assert result["mae"] is None
+        assert result["nmae"] is None
 
     def test_sufficient_history_uses_holtwinters(self):
         # A synthetic but realistic-looking daily demand series with a
@@ -168,6 +170,52 @@ class TestForecastModel:
         assert result["model_used"] == "NAIVE_AVERAGE"
         # All 3 predicted values should be identical (naive = flat average)
         assert len(set(result["predicted_values"])) == 1
+
+
+class TestHoldoutErrors:
+    """Revision #66 (adviser's final review): NMAE must be reported
+    alongside raw MAE, with an explicit, honest rule for when mean
+    actual demand in the holdout window is zero."""
+
+    def test_nmae_equals_mae_divided_by_mean_actual_demand(self):
+        rng = np.random.default_rng(7)
+        days = np.arange(60)
+        weekly_seasonality = 3 * np.sin(2 * np.pi * days / 7)
+        values = 20 + weekly_seasonality + rng.normal(0, 1, 60)
+        series = pd.Series(np.clip(values, 0, None))
+
+        errors = forecast_model._compute_holdout_errors(series)
+
+        assert errors["mae"] is not None
+        assert errors["nmae"] is not None
+        mean_actual_demand = float(series.iloc[-7:].mean())
+        # Compared against errors["mae"] (already rounded to 2dp) with a
+        # tolerance, not exact equality -- NMAE itself is computed from
+        # the unrounded MAE internally, so dividing the rounded value
+        # introduces a small, expected discrepancy in the last decimal.
+        assert errors["nmae"] == pytest.approx(errors["mae"] / mean_actual_demand, abs=0.001)
+
+    def test_nmae_is_none_when_holdout_mean_actual_demand_is_zero(self):
+        # Real variety in the 53 days used for fitting, but the final
+        # 7-day holdout window (what mean actual demand is measured
+        # over) is genuinely all zero -- e.g. the branch was closed that
+        # week. MAE can still be computed (predicted vs. zero actuals);
+        # NMAE cannot be, honestly, since the denominator is zero.
+        rng = np.random.default_rng(3)
+        days = np.arange(53)
+        weekly_seasonality = 3 * np.sin(2 * np.pi * days / 7)
+        values = 20 + weekly_seasonality + rng.normal(0, 1, 53)
+        series = pd.Series(np.concatenate([np.clip(values, 0, None), np.zeros(7)]))
+
+        errors = forecast_model._compute_holdout_errors(series)
+
+        assert errors["mae"] is not None
+        assert errors["nmae"] is None
+
+    def test_insufficient_history_returns_both_none(self):
+        series = pd.Series([0.0] * 10)
+        errors = forecast_model._compute_holdout_errors(series)
+        assert errors == {"mae": None, "nmae": None}
 
 
 class TestRunForecastForProduct:
