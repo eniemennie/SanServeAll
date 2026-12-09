@@ -58,6 +58,40 @@
 </p>
 
 <div class="jc-card p-3 mb-4">
+    <div class="fw-semibold mb-2">Baseline Comparison: Holt-Winters vs. Naive Average</div>
+    <p class="text-muted small mb-3">
+        Both methods are evaluated on the exact same held-out 7-day window for each product, so this is an
+        apples-to-apples comparison, not naive run over different data.
+    </p>
+    {% if summary.avg_naive_nmae is not None %}
+    <div class="row g-3 align-items-center">
+        <div class="col-md-4">
+            <div class="text-muted small">Holt-Winters Avg. NMAE</div>
+            <div class="fs-5 fw-bold">{{ summary.avg_nmae }}</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-muted small">Naive Average Avg. NMAE</div>
+            <div class="fs-5 fw-bold">{{ summary.avg_naive_nmae }}</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-muted small">Result</div>
+            {% if summary.holtwinters_beats_naive %}
+            <div class="fs-5 fw-bold text-success">
+                {{ summary.nmae_improvement_pct }}% lower error than naive
+            </div>
+            {% else %}
+            <div class="fs-5 fw-bold text-warning">
+                No measurable improvement over naive ({{ summary.nmae_improvement_pct }}%)
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">Not enough forecast history yet to compare against the naive baseline.</p>
+    {% endif %}
+</div>
+
+<div class="jc-card p-3 mb-4">
     <div class="fw-semibold mb-2">7-Day Demand Pattern (all products combined)</div>
     <canvas id="demandPatternChart" height="80"></canvas>
 </div>

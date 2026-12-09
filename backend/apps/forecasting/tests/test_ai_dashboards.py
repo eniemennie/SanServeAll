@@ -292,6 +292,10 @@ class TestGetForecastingDashboardSummary:
         summary = services.get_forecasting_dashboard_summary(branch)
         assert summary["predictions_made"] == 0
         assert summary["avg_mae"] is None
+        assert summary["avg_naive_mae"] is None
+        assert summary["avg_naive_nmae"] is None
+        assert summary["nmae_improvement_pct"] is None
+        assert summary["holtwinters_beats_naive"] is None
 
     def test_counts_predictions_and_model_types(self, branch, latte):
         cake = Product.objects.create(name="Cake", price="140.00")
@@ -317,6 +321,73 @@ class TestGetForecastingDashboardSummary:
         assert summary["model_count"] == 1
         assert summary["naive_count"] == 1
         assert summary["avg_mae"] == 1.5
+
+    def test_baseline_comparison_reports_measurable_improvement(self, branch, latte):
+        # Holt-Winters' NMAE is well below the naive baseline's NMAE over
+        # the same holdout split -- should be reported as a measurable
+        # improvement (Revision #69).
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=8.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=1.0,
+            nmae=0.10,
+            naive_mae=3.0,
+            naive_nmae=0.30,
+        )
+
+        summary = services.get_forecasting_dashboard_summary(branch)
+        assert summary["avg_naive_mae"] == 3.0
+        assert summary["avg_naive_nmae"] == 0.30
+        assert summary["nmae_improvement_pct"] == pytest.approx(66.7, abs=0.1)
+        assert summary["holtwinters_beats_naive"] is True
+
+    def test_baseline_comparison_reports_no_improvement_when_naive_is_as_good(self, branch, latte):
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=8.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=1.0,
+            nmae=0.20,
+            naive_mae=1.0,
+            naive_nmae=0.20,
+        )
+
+        summary = services.get_forecasting_dashboard_summary(branch)
+        assert summary["nmae_improvement_pct"] == 0.0
+        assert summary["holtwinters_beats_naive"] is False
+
+    def test_baseline_comparison_excludes_rows_missing_naive_values(self, branch, latte):
+        cake = Product.objects.create(name="Cake", price="140.00")
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=8.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=1.0,
+            nmae=0.10,
+            naive_mae=3.0,
+            naive_nmae=0.30,
+        )
+        # A NAIVE_AVERAGE fallback row with no holdout metrics at all
+        # (insufficient history) -- must not pollute the baseline
+        # averages with None values.
+        Forecast.objects.create(
+            branch=branch,
+            product=cake,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=3.0,
+            model_used="NAIVE_AVERAGE",
+        )
+
+        summary = services.get_forecasting_dashboard_summary(branch)
+        assert summary["avg_naive_mae"] == 3.0
+        assert summary["avg_naive_nmae"] == 0.30
 
 
 class TestGetWeeklyDemandPattern:

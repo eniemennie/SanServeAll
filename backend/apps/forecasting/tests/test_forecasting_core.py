@@ -215,7 +215,61 @@ class TestHoldoutErrors:
     def test_insufficient_history_returns_both_none(self):
         series = pd.Series([0.0] * 10)
         errors = forecast_model._compute_holdout_errors(series)
-        assert errors == {"mae": None, "nmae": None}
+        assert errors == {
+            "mae": None,
+            "nmae": None,
+            "naive_mae": None,
+            "naive_nmae": None,
+        }
+
+
+class TestBaselineComparison:
+    """Revision #69 (adviser's final review): "Compare Holt-Winters
+    against the existing naive forecasting method using the same
+    products and historical testing periods. Report whether Holt-Winters
+    provides a measurable improvement." These tests check that the naive
+    baseline is computed over the identical train/holdout split used for
+    Holt-Winters, and that Holt-Winters measurably outperforms it on a
+    genuinely seasonal series."""
+
+    def test_naive_baseline_uses_the_same_holdout_split(self):
+        rng = np.random.default_rng(11)
+        days = np.arange(60)
+        weekly_seasonality = 3 * np.sin(2 * np.pi * days / 7)
+        values = 20 + weekly_seasonality + rng.normal(0, 1, 60)
+        series = pd.Series(np.clip(values, 0, None))
+
+        errors = forecast_model._compute_holdout_errors(series)
+        train = series.iloc[:-7]
+        actual_holdout = series.iloc[-7:].to_numpy(dtype=float)
+
+        naive_predicted = np.array(forecast_model._naive_forecast(train, 7))
+        expected_naive_mae = float(np.mean(np.abs(naive_predicted - actual_holdout)))
+
+        assert errors["naive_mae"] is not None
+        assert errors["naive_mae"] == pytest.approx(round(expected_naive_mae, 2), abs=0.01)
+
+    def test_holtwinters_measurably_improves_on_naive_for_seasonal_demand(self):
+        # A strongly, cleanly seasonal series is exactly the case
+        # Holt-Winters' seasonal component should win on, since the naive
+        # 14-day average has no way to represent the weekly cycle at all.
+        rng = np.random.default_rng(23)
+        days = np.arange(70)
+        weekly_seasonality = 8 * np.sin(2 * np.pi * days / 7)
+        values = 20 + weekly_seasonality + rng.normal(0, 0.5, 70)
+        series = pd.Series(np.clip(values, 0, None))
+
+        errors = forecast_model._compute_holdout_errors(series)
+
+        assert errors["nmae"] is not None
+        assert errors["naive_nmae"] is not None
+        assert errors["nmae"] < errors["naive_nmae"]
+
+    def test_insufficient_history_leaves_naive_baseline_none_too(self):
+        series = pd.Series([0.0] * 10)
+        errors = forecast_model._compute_holdout_errors(series)
+        assert errors["naive_mae"] is None
+        assert errors["naive_nmae"] is None
 
 
 class TestRunForecastForProduct:
