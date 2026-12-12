@@ -58,6 +58,21 @@ Usage in a screen template:
 
 {% block content %}
 <header class="jc-topbar d-flex align-items-center gap-3">
+  {% comment %}
+    CT-04/CT-09 retest (Dean's letter item #113, true 360px): the only
+    sidebar toggle used to live INSIDE #jc-sidebar itself (below), so
+    once the mobile off-canvas fix correctly closed the drawer on load
+    (transform: translateX(-100%)), its own open button went off-screen
+    with it -- there was no way to reopen the sidebar on a phone at all.
+    This topbar button is the fix: it only shows below the 768px
+    breakpoint (d-md-none), lives outside the drawer so it's always on
+    screen, and opens it. The original button inside the sidebar still
+    works as a toggle once the drawer is open (closing it again, or
+    collapsing/expanding width at desktop sizes).
+  {% endcomment %}
+  <button type="button" class="btn btn-link p-2 text-muted d-md-none flex-shrink-0" id="jc-mobile-sidebar-open" aria-label="Open sidebar">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+  </button>
   <div class="d-flex align-items-baseline gap-2 flex-shrink-0">
     {% include "partials/logo.html" with size="sm" %}
   </div>
@@ -257,6 +272,7 @@ Usage in a screen template:
   (function () {
     var sidebar = document.getElementById('jc-sidebar');
     var toggle = document.getElementById('jc-sidebar-toggle');
+    var mobileOpen = document.getElementById('jc-mobile-sidebar-open');
     var backdrop = document.getElementById('jc-sidebar-backdrop');
     if (!sidebar || !toggle) return;
 
@@ -282,6 +298,17 @@ Usage in a screen template:
       var expanded = sidebar.getAttribute('data-expanded') === 'true';
       setExpanded(!expanded);
     });
+
+    // The topbar hamburger (CT-04/CT-09 fix, above): the only part of
+    // the mobile drawer that stays on screen while it's closed, since
+    // #jc-sidebar-toggle itself lives inside #jc-sidebar and goes
+    // off-canvas with it. Always opens -- closing happens via the
+    // in-drawer toggle or the backdrop, same as before.
+    if (mobileOpen) {
+      mobileOpen.addEventListener('click', function () {
+        setExpanded(true);
+      });
+    }
 
     if (backdrop) {
       backdrop.addEventListener('click', function () {

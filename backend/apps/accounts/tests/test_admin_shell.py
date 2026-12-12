@@ -104,6 +104,26 @@ class TestAdminShell:
         content = response.content.decode()
         assert 'data-expanded="true"' in content
 
+    def test_mobile_sidebar_open_button_is_outside_the_drawer(self, authed_client):
+        """CT-04/CT-09 retest (Dean's letter item #113, true 360px): a
+        live Playwright check at exactly 360px wide found that once the
+        off-canvas drawer correctly starts closed on a phone (see
+        TestMobileSidebarCollapseScriptPresent), the ONLY button that
+        could reopen it (#jc-sidebar-toggle) lived inside #jc-sidebar
+        itself -- so it went off-canvas with the drawer and there was no
+        way to reopen the sidebar on a phone at all. #jc-mobile-sidebar-
+        open is the fix: it must render in the topbar, not inside the
+        sidebar nav, so it stays on screen while the drawer is closed."""
+        content = authed_client.get(reverse("accounts:admin_dashboard")).content.decode()
+
+        topbar_start = content.index('<header class="jc-topbar')
+        topbar_end = content.index("</header>", topbar_start)
+        sidebar_start = content.index('id="jc-sidebar"')
+
+        assert "jc-mobile-sidebar-open" in content
+        assert topbar_start < content.index("jc-mobile-sidebar-open") < topbar_end
+        assert content.index("jc-mobile-sidebar-open") < sidebar_start
+
 
 class TestTopbarResponsiveOverflow:
     """Task #163 (adviser dry-run, 2026-11-05): QA reported a horizontal
@@ -311,6 +331,49 @@ class TestBranchPerformanceCardsRespectTheRevenueToggles:
         assert "&#8369;175.00" in with_additional
         assert "&#8369;125.00" in without_additional
         assert "&#8369;175.00" not in without_additional
+
+
+class TestMobileSidebarCollapseScriptPresent:
+    """CT-04/CT-09 retest (Dean's letter item #113, 360px mobile
+    compatibility). The sidebar-collapse script in admin_base.html's
+    {% block extra_js %} is what makes the off-canvas drawer start
+    CLOSED below the 768px breakpoint (see that template's inline
+    comment) -- the server always renders data-expanded="true" (the
+    desktop default), so on a phone the drawer covers the whole screen
+    on first load unless this script runs and corrects it.
+
+    Several screens override {% block extra_js %} to add their own
+    Chart.js script and must call {{ block.super }} first to keep the
+    base script -- a page that doesn't is silently missing BOTH the
+    initial-collapse fix and the toggle-button click handler, which is
+    exactly the regression a live Playwright retest at a true 360px
+    viewport caught on accounts:admin_dashboard, forecasting:
+    forecasting_dashboard, forecasting:decision_support, analytics:
+    reports_hub and analytics:sales_dashboard before this fix."""
+
+    @pytest.mark.parametrize(
+        "url_name",
+        [
+            "accounts:admin_dashboard",
+            "production:batch_management",
+            "forecasting:forecasting_dashboard",
+            "forecasting:decision_support",
+            "forecasting:resource_management_dashboard",
+            "analytics:reports_hub",
+            "analytics:sales_dashboard",
+            "production:stock_transfers",
+            "purchasing:supplier_management",
+            "purchasing:purchase_order_list",
+        ],
+    )
+    def test_sidebar_collapse_script_present(self, authed_client, url_name):
+        response = authed_client.get(reverse(url_name))
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert "MOBILE_BREAKPOINT" in content, (
+            f"{url_name} overrides {{% block extra_js %}} without {{{{ block.super }}}}, "
+            "so the sidebar never collapses below 768px (CT-04/CT-09 regression)."
+        )
 
 
 class TestNoTemplateSyntaxLeaksIntoPages:
