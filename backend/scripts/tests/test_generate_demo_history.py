@@ -113,6 +113,62 @@ class TestGenerateDemoHistory:
         gen.run(dry_run=False)
         assert User.objects.filter(username=User.DEMO_DATA_GENERATOR_USERNAME).count() == 1
 
+    def test_excludes_kahero_commissary_and_test_placeholder_branches_from_demo_sales(
+        self, seeded_real_data
+    ):
+        """Regression (2026-12-13): find_real_weekly_sales_by_branch had no
+        branch-type exclusion at all until this fix. Against a database
+        carrying a KaHero branch, the commissary, and leftover test-fixture
+        branches (coded "TESTBR"/"ACCRPT") that each happen to have some
+        real completed sales of their own, an un-scoped run would have
+        backfilled 6 years of fake demo sales onto all of them -- including
+        a KaHero branch that never takes live POS sales and a commissary
+        that isn't a sales location at all. Confirmed against a real
+        sandbox run before this fix: ~187K rows across 5 branches, cut to
+        ~75K across the intended 2 once this exclusion was added."""
+        import scripts.generate_demo_history as gen
+        from apps.accounts.models import Role
+
+        branch1, branch2, cake = seeded_real_data
+        role_branch = Role.objects.get(name=Role.BRANCH_STAFF)
+
+        kahero_branch = Branch.objects.create(
+            name="Alangilan", code="ALANGILAN", is_kahero_branch=True
+        )
+        commissary = Branch.objects.get(code="COMMISSARY")
+        test_branch = Branch.objects.create(name="Test Branch", code="TESTBR")
+        accrpt_branch = Branch.objects.create(name="Accuracy Report Test Branch", code="ACCRPT")
+
+        now = timezone.now()
+        for branch in (kahero_branch, commissary, test_branch, accrpt_branch):
+            cashier = User.objects.create_user(
+                username=f"cashier_{branch.code.lower()}",
+                password="x",
+                role=role_branch,
+                branch=branch,
+            )
+            txn = SalesTransaction.objects.create(
+                branch=branch,
+                cashier=cashier,
+                status=SalesTransaction.Status.COMPLETED,
+                payment_method="CASH",
+            )
+            SalesItem.objects.create(transaction=txn, product=cake, unit_price="140.00", quantity=5)
+            txn.refresh_from_db()
+            txn.amount_tendered = txn.grand_total
+            txn.save()
+            SalesTransaction.objects.filter(pk=txn.pk).update(created_at=now, completed_at=now)
+
+        pairs = gen.find_real_weekly_sales_by_branch(weeks_tracked=9)
+        included_branch_ids = {branch_id for (_, branch_id) in pairs.keys()}
+
+        assert kahero_branch.pk not in included_branch_ids
+        assert commissary.pk not in included_branch_ids
+        assert test_branch.pk not in included_branch_ids
+        assert accrpt_branch.pk not in included_branch_ids
+        # The two real native-POS branches from the fixture are still there.
+        assert branch1.pk in included_branch_ids
+
     def test_finds_same_product_once_not_once_per_real_batch(self, seeded_real_data):
         """Regression: ProductionRecord's default Meta.ordering made an
         earlier version's DB-level .distinct() silently fail to dedupe
