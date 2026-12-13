@@ -7,6 +7,8 @@ underlying detection logic itself is covered directly in
 test_inventory_module.py's TestGetLowStockAlertsForAllBranches.
 """
 
+import logging
+
 import pytest
 
 from apps.accounts.models import Branch
@@ -67,3 +69,50 @@ class TestRunLowStockAlertJob:
         run_low_stock_alert_job()
         assert len(mailoutbox) == 1
         assert "fallback@example.com" in mailoutbox[0].to
+
+
+class TestJobDurationLogging:
+    """Revision #40: the low-stock alert job now logs how long it took,
+    on both the success and failure paths, matching the pattern added
+    to all four scheduled jobs."""
+
+    def test_logs_elapsed_time_when_everything_is_adequately_stocked(self, branch, caplog):
+        healthy = Product.objects.create(name="Flour", price="45.00")
+        Inventory.objects.create(
+            branch=branch, product=healthy, quantity_on_hand=50, reorder_threshold=10
+        )
+
+        with caplog.at_level(logging.INFO, logger="apps.inventory.jobs"):
+            run_low_stock_alert_job()
+
+        assert any(
+            "Low-stock alert job completed in" in record.message for record in caplog.records
+        )
+
+    def test_logs_elapsed_time_when_an_alert_is_sent(self, branch, caplog):
+        critical = Product.objects.create(name="Cashews", price="650.00")
+        Inventory.objects.create(
+            branch=branch, product=critical, quantity_on_hand=0, reorder_threshold=10
+        )
+
+        with caplog.at_level(logging.INFO, logger="apps.inventory.jobs"):
+            run_low_stock_alert_job()
+
+        assert any(
+            "Low-stock alert job completed in" in record.message for record in caplog.records
+        )
+
+    def test_logs_elapsed_time_on_failure(self, caplog, monkeypatch):
+        def boom():
+            raise RuntimeError("boom")
+
+        monkeypatch.setattr("apps.inventory.services.get_low_stock_alerts_for_all_branches", boom)
+
+        with caplog.at_level(logging.ERROR, logger="apps.inventory.jobs"):
+            with pytest.raises(RuntimeError):
+                run_low_stock_alert_job()
+
+        assert any(
+            "Low-stock alert job failed entirely after" in record.message
+            for record in caplog.records
+        )
