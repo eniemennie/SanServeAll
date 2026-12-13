@@ -234,6 +234,77 @@ class TestCompleteSalePayment:
         assert InventoryTransaction.objects.filter(branch=branch, product=product).count() == 1
 
 
+class TestAtomicityOnMidBlockFailure:
+    """Revision #42: complete_sale_payment's docstring claims the status
+    change and every inventory deduction happen together, or none of
+    them do, but nothing previously forced a failure partway through
+    that atomic() block to prove it. These force a real exception after
+    the first of two inventory deductions has already run in-memory and
+    assert the whole block rolled back cleanly -- the transaction stays
+    DRAFT, neither product's stock moved, and no InventoryTransaction
+    audit rows were left behind from the partial work."""
+
+    @pytest.fixture
+    def second_product(self, branch):
+        second = Product.objects.create(name="Caramel Macchiato", price="135.00")
+        Inventory.objects.create(branch=branch, product=second, quantity_on_hand=20)
+        return second
+
+    def test_a_mid_block_exception_rolls_back_the_entire_sale(
+        self, cashier, branch, product, second_product
+    ):
+        Inventory.objects.filter(branch=branch, product=product).update(quantity_on_hand=10)
+        draft = services.get_or_create_draft_transaction(cashier, branch)
+        services.add_catalog_item(draft, product.pk, 2)
+        services.add_catalog_item(draft, second_product.pk, 1)
+
+        # The deduction loop in _deduct_inventory_for_sale processes
+        # items in order; raising on the second call simulates a crash
+        # partway through, after the first item's deduction already
+        # happened in-memory.
+        with patch(
+            "apps.pos.services._deduct_packaging_for_sale_item",
+            side_effect=[None, RuntimeError("simulated mid-block failure")],
+        ):
+            with pytest.raises(RuntimeError, match="simulated mid-block failure"):
+                services.complete_sale_payment(draft, "CASH", "500.00")
+
+        draft.refresh_from_db()
+        assert draft.status == SalesTransaction.Status.DRAFT  # never finalized
+
+        # Neither product's stock moved, even the one processed first.
+        assert (
+            Inventory.objects.get(branch=branch, product=product).quantity_on_hand == 10
+        )  # unchanged, not 8
+        assert (
+            Inventory.objects.get(branch=branch, product=second_product).quantity_on_hand == 20
+        )  # unchanged, not 19
+
+        # No partial audit trail left behind from the first item's
+        # deduction either.
+        assert not InventoryTransaction.objects.exists()
+
+    def test_the_draft_can_still_be_paid_for_after_a_rolled_back_failure(
+        self, cashier, branch, product, second_product
+    ):
+        """A rolled-back atomic block must leave the draft exactly as
+        payable as before the failed attempt -- not stuck in some
+        half-finalized state that blocks a legitimate retry."""
+        draft = services.get_or_create_draft_transaction(cashier, branch)
+        services.add_catalog_item(draft, product.pk, 1)
+        services.add_catalog_item(draft, second_product.pk, 1)
+
+        with patch(
+            "apps.pos.services._deduct_packaging_for_sale_item",
+            side_effect=[None, RuntimeError("simulated mid-block failure")],
+        ):
+            with pytest.raises(RuntimeError):
+                services.complete_sale_payment(draft, "CASH", "500.00")
+
+        result = services.complete_sale_payment(draft, "CASH", "500.00")
+        assert result.status == SalesTransaction.Status.COMPLETED
+
+
 class TestPackagingConsumptionOnSale:
     """Consolidated Task Tracker "Packaging material consumption
     tracking" (2026-11-07 scoped options, Option A): a sale of a
