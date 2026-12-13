@@ -135,10 +135,19 @@ SKIP_THRESHOLD = 200  # see idempotency note above
 
 # Branch codes to never treat as a real operating location, however
 # they're flagged otherwise -- see the module docstring's "Deliberately
-# scoped" paragraph. A branch row left over from manual testing (code
-# "TEST") is the known case; add others here if a similar placeholder
-# branch ever turns up in a database this script runs against.
-EXCLUDED_BRANCH_CODES = {"TEST"}
+# scoped" paragraph. These are the actual current codes of the known
+# placeholder/test branches this script has encountered in a dev
+# database (confirmed 2026-12-13: an earlier value of {"TEST"} here
+# never matched any of these, since none of them are actually coded
+# "TEST" -- "Test Branch" is coded "TESTBR", not "TEST" -- so this
+# exclusion silently did nothing and a run wrote ~1,300 fake sales
+# transactions onto each of these three branches before the mismatch
+# was caught and the run rolled back via remove_sample_operations_data.py).
+# Add any other placeholder branch's code here the moment one turns up;
+# _native_branches() below also excludes any branch with a blank code
+# as a second line of defense, since every real branch seed_demo_data.py
+# creates has a non-blank code.
+EXCLUDED_BRANCH_CODES = {"TESTBR", "ACCRPT"}
 
 # Demo credentials -- printed at the end, not hidden. Change/rotate
 # these before a real public demo if that ever matters; for an
@@ -166,9 +175,9 @@ REPLENISH_WEEKDAY = 0  # Monday
 
 def _native_branches():
     return list(
-        Branch.objects.filter(is_kahero_branch=False, is_commissary=False).exclude(
-            code__in=EXCLUDED_BRANCH_CODES
-        )
+        Branch.objects.filter(is_kahero_branch=False, is_commissary=False)
+        .exclude(code__in=EXCLUDED_BRANCH_CODES)
+        .exclude(code="")
     )
 
 

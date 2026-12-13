@@ -152,6 +152,19 @@ DEMO_RANGE_END = date(2026, 5, 1)
 # convention scripts/backfill_thin_forecast_pairs.py already uses.
 random.seed(20261118)
 
+# Branch codes to never generate demo sales for, plus the KaHero and
+# commissary branch types -- same convention and same reasoning as
+# scripts/seed_sample_operations_data.py's own _native_branches():
+# Alangilan (is_kahero_branch=True) never takes live POS sales, so
+# simulating per-product sales there would misrepresent how that branch
+# actually operates; the Commissary isn't a sales location at all; and
+# "TESTBR"/"ACCRPT"/blank-code branches are leftover test fixtures, not
+# real operating locations. This script had NO such exclusion before
+# 2026-12-13 -- a dry run against a database carrying those placeholder
+# branches would have backfilled ~187K fake sales rows across all of
+# them, Alangilan and the Commissary included, before this was caught.
+EXCLUDED_BRANCH_CODES = {"TESTBR", "ACCRPT"}
+
 
 def _max_pk(model):
     return model.objects.aggregate(m=Max("pk"))["m"] or 0
@@ -255,13 +268,20 @@ def find_real_weekly_sales_by_branch(weeks_tracked):
     why those were never a real product to report on), grouped by
     (product, branch), each pair's real recent weekly average units
     sold."""
-    items = SalesItem.objects.filter(
-        product__isnull=False, transaction__status=SalesTransaction.Status.COMPLETED
-    ).exclude(
-        transaction__cashier__username__in=[
-            User.SYNTHETIC_BACKFILL_BOT_USERNAME,
-            DEMO_USERNAME,
-        ]
+    items = (
+        SalesItem.objects.filter(
+            product__isnull=False, transaction__status=SalesTransaction.Status.COMPLETED
+        )
+        .exclude(
+            transaction__cashier__username__in=[
+                User.SYNTHETIC_BACKFILL_BOT_USERNAME,
+                DEMO_USERNAME,
+            ]
+        )
+        .exclude(transaction__branch__code__in=EXCLUDED_BRANCH_CODES)
+        .exclude(transaction__branch__code="")
+        .exclude(transaction__branch__is_kahero_branch=True)
+        .exclude(transaction__branch__is_commissary=True)
     )
     grouped = items.values("product_id", "transaction__branch_id").annotate(
         total_units=Sum("quantity")
