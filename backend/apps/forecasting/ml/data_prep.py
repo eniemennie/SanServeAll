@@ -11,16 +11,25 @@ from django.utils import timezone
 from apps.pos.models import SalesItem, SalesTransaction
 
 
-def build_daily_sales_series(branch, product, days_history=365):
+def build_daily_sales_series(branch, product, days_history=365, as_of=None):
     """Returns a pandas Series indexed by date (daily frequency), values
     are total units of `product` sold at `branch` that day.
 
-    The window covers complete days only -- up through YESTERDAY, not
-    including today, since today isn't a finished day yet and would
+    The window covers complete days only -- up through YESTERDAY relative
+    to `as_of` (defaulting to now, i.e. real "yesterday"), not including
+    the `as_of` day itself, since it isn't a finished day yet and would
     understate demand if treated as a normal data point. All boundaries
     are normalized to midnight and kept timezone-aware throughout, so the
     DB filter and the reindex target line up exactly -- a mismatch here
     would silently zero out every real data point on reindex.
+
+    `as_of` (Revision #58, adviser's request to pin down the exact
+    train/test split behind Table 4-10's reported figures): lets a
+    reproducibility report build the EXACT SAME series that would have
+    existed on a specific past date, rather than always ending at
+    whatever "today" happens to be when the report is run. Defaults to
+    None, meaning "now" -- the original, unchanged behavior for every
+    other caller (the live forecasting pipeline, the nightly job).
 
     Days with ZERO sales are filled in explicitly -- Holt-Winters needs a
     regular, gap-free time index. A day with no sales is a real data
@@ -39,7 +48,8 @@ def build_daily_sales_series(branch, product, days_history=365):
     own docstring on the seasonal-phase-alignment fix, which generalizes
     to any `len(series) % m`, not just 90 % 7).
     """
-    today_midnight = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    reference_time = as_of if as_of is not None else timezone.now()
+    today_midnight = reference_time.replace(hour=0, minute=0, second=0, microsecond=0)
     end_date = today_midnight  # exclusive upper bound
     start_date = end_date - pd.Timedelta(days=days_history)
     full_date_index = pd.date_range(start=start_date, end=end_date - pd.Timedelta(days=1), freq="D")
@@ -56,7 +66,16 @@ def build_daily_sales_series(branch, product, days_history=365):
         return pd.Series(0.0, index=full_date_index)
 
     df = pd.DataFrame(items, columns=["completed_at", "quantity"])
-    df["date"] = pd.to_datetime(df["completed_at"]).dt.normalize()
+    # `completed_at` comes back tz-aware in whatever zone Django stored it
+    # in (UTC). `full_date_index` is built from `end_date`, which is UTC
+    # when `as_of` is None (timezone.now() is always UTC) but can be any
+    # zone when a caller passes an explicit `as_of` (e.g. Revision #58's
+    # management command builds local-midnight datetimes). Normalizing
+    # without first converting to that same zone would silently misalign
+    # every row on reindex -- a UTC "day" and a local "day" don't share
+    # the same midnight, so none of them would match and the series would
+    # come back all zero despite the DB query finding real rows.
+    df["date"] = pd.to_datetime(df["completed_at"]).dt.tz_convert(full_date_index.tz).dt.normalize()
     daily_totals = df.groupby("date")["quantity"].sum()
 
     series = daily_totals.reindex(full_date_index, fill_value=0.0).astype(float)

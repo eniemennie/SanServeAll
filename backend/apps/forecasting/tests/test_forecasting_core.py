@@ -106,6 +106,48 @@ class TestDataPrep:
         series = build_daily_sales_series(branch, latte, days_history=30)
         assert (series == 0).all()
 
+    def test_as_of_builds_the_series_as_it_existed_on_a_past_date(self, branch, cashier, latte):
+        """Revision #58: a reproducibility report needs to build the
+        EXACT SAME series that existed on a specific past date, not
+        whatever "today" happens to be when the report is run later. A
+        sale placed after the as_of cutoff must not appear."""
+        as_of = timezone.now() - timedelta(days=10)
+
+        # Inside the as_of window (5 days before the cutoff) -- must appear.
+        t1 = SalesTransaction.objects.create(
+            branch=branch,
+            cashier=cashier,
+            status=SalesTransaction.Status.COMPLETED,
+            payment_method="CASH",
+            amount_tendered="500.00",
+            completed_at=as_of - timedelta(days=5),
+        )
+        SalesItem.objects.create(transaction=t1, product=latte, unit_price="125.00", quantity=7)
+
+        # After the as_of cutoff (5 days *after* it, i.e. in "real" recent
+        # history) -- must NOT appear in a series built as_of the earlier date.
+        t2 = SalesTransaction.objects.create(
+            branch=branch,
+            cashier=cashier,
+            status=SalesTransaction.Status.COMPLETED,
+            payment_method="CASH",
+            amount_tendered="500.00",
+            completed_at=as_of + timedelta(days=5),
+        )
+        SalesItem.objects.create(transaction=t2, product=latte, unit_price="125.00", quantity=99)
+
+        series = build_daily_sales_series(branch, latte, days_history=30, as_of=as_of)
+        assert series.sum() == 7  # only the in-window sale, never the 99
+        assert series.index.max() < as_of.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    def test_as_of_none_behaves_exactly_like_the_default(self, branch, cashier, latte):
+        """Every other caller (the live pipeline, the nightly job) passes
+        no as_of at all -- confirms that leaves behavior unchanged."""
+        _completed_sale(branch, cashier, latte, quantity=4, days_ago=1)
+        default_series = build_daily_sales_series(branch, latte, days_history=30)
+        explicit_none_series = build_daily_sales_series(branch, latte, days_history=30, as_of=None)
+        assert default_series.equals(explicit_none_series)
+
 
 class TestHasSufficientHistory:
     def test_short_series_is_insufficient(self):
@@ -331,6 +373,75 @@ class TestRunForecastForProduct:
         assert len(forecasts) == 7
         assert all(f.model_used.startswith("HoltWinters") for f in forecasts)
         assert all(f.mae is None or f.mae >= 0 for f in forecasts)
+
+
+class TestGenerateAccuracyReport:
+    """Revision #58 (adviser's finding): a reproducible entry point for
+    the Table 4-10 holdout evaluation, naming exactly which
+    products/branches/dates it covers rather than an untraceable number.
+    Reuses the exact same forecast_model._compute_holdout_errors the
+    live pipeline already uses -- these tests cover the report's own
+    wiring (scoping, date math, aggregation), not a new accuracy
+    methodology."""
+
+    def test_reports_the_exact_holdout_window_dates(self, branch, latte):
+        as_of = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        report = services.generate_accuracy_report(
+            branches=[branch], products=[latte], holdout_days=7, as_of=as_of
+        )
+        expected_end = (as_of - timedelta(days=1)).date()
+        expected_start = (as_of - timedelta(days=7)).date()
+        assert report["holdout_end_date"] == expected_end.isoformat()
+        assert report["holdout_start_date"] == expected_start.isoformat()
+        assert report["holdout_days"] == 7
+
+    def test_evaluates_a_product_with_enough_real_history(self, branch, cashier, latte):
+        for days_ago in (30, 20, 10):
+            _completed_sale(branch, cashier, latte, quantity=5, days_ago=days_ago)
+
+        report = services.generate_accuracy_report(
+            branches=[branch], products=[latte], holdout_days=7
+        )
+        assert report["products_evaluated"] == 1
+        assert report["products_skipped_insufficient_history"] == 0
+        row = report["rows"][0]
+        assert row["branch"] == branch.name
+        assert row["product"] == latte.name
+        assert row["mae"] is not None
+        assert row["mae"] >= 0
+
+    def test_a_product_with_no_history_is_skipped_not_fabricated(self, branch, latte):
+        report = services.generate_accuracy_report(
+            branches=[branch], products=[latte], holdout_days=7
+        )
+        assert report["products_evaluated"] == 0
+        assert report["products_skipped_insufficient_history"] == 1
+        assert report["rows"][0]["mae"] is None
+        assert report["avg_mae"] is None
+
+    def test_defaults_to_all_active_branches_and_products_when_unscoped(
+        self, branch, cashier, latte
+    ):
+        other_product = Product.objects.create(name="Cake", price="140.00")
+        for days_ago in (30, 20, 10):
+            _completed_sale(branch, cashier, latte, quantity=5, days_ago=days_ago)
+
+        report = services.generate_accuracy_report(holdout_days=7)
+        row_products = {r["product"] for r in report["rows"]}
+        assert latte.name in row_products
+        assert other_product.name in row_products
+
+    def test_average_mae_only_counts_evaluated_rows(self, branch, cashier, latte):
+        no_history_product = Product.objects.create(name="New Item", price="90.00")
+        for days_ago in (30, 20, 10):
+            _completed_sale(branch, cashier, latte, quantity=5, days_ago=days_ago)
+
+        report = services.generate_accuracy_report(
+            branches=[branch], products=[latte, no_history_product], holdout_days=7
+        )
+        assert report["products_evaluated"] == 1
+        assert report["products_skipped_insufficient_history"] == 1
+        assert report["avg_mae"] is not None  # driven only by latte's real row
 
 
 class TestRunForecastForAllProducts:
