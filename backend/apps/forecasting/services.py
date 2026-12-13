@@ -11,7 +11,7 @@ import datetime
 from django.db import models
 from django.utils import timezone
 
-from apps.forecasting.ml.forecast_model import generate_forecast
+from apps.forecasting.ml.forecast_model import _compute_holdout_errors, generate_forecast
 from apps.forecasting.ml.data_prep import build_daily_sales_series
 from apps.forecasting.models import Forecast
 from apps.inventory.models import Product
@@ -860,3 +860,88 @@ def annotate_insight_staleness(insights):
     for insight in insights:
         insight.is_stale = (now - insight.generated_at) > INSIGHT_STALE_AFTER
     return insights
+
+
+def generate_accuracy_report(branches=None, products=None, holdout_days=7, as_of=None):
+    """Revision #58 (adviser's finding): `_compute_holdout_mae`/
+    `_compute_holdout_errors` already train strictly on the data before
+    the holdout window and evaluate only on the held-out tail -- no
+    leakage in the general code path. But nothing in the repo pinned down
+    the EXACT dates behind the manuscript's Table 4-10 figures (the
+    adviser specifically flagged Sept 24-30, 2026 as unreproducible from
+    the repo as it stood). This is that reproducible entry point: given
+    an explicit `as_of` cutoff, it runs the identical evaluation code the
+    live forecasting pipeline already uses, for an explicit, named set of
+    (branch, product) pairs, and reports exactly what was evaluated and
+    over what date range -- not a new accuracy methodology, just making
+    the existing one citable.
+
+    `branches`/`products`: iterables to restrict the evaluation to (e.g.
+    the adviser's chosen "representative high/moderate/low-volume
+    products" from item #67). None means "all active, non-commissary
+    branches" / "all active products" respectively.
+
+    `as_of`: a timezone-aware datetime to evaluate as of (the holdout
+    window becomes the `holdout_days` days immediately before this date).
+    None means "now" -- i.e. a fresh run always evaluates against the
+    most recently completed days, same as build_daily_sales_series's own
+    default. Recorded in the report either way, so a run is self-
+    documenting about exactly which dates it covers.
+
+    Returns a dict: {"as_of", "holdout_start_date", "holdout_end_date",
+    "holdout_days", "rows": [...], "products_evaluated",
+    "products_skipped_insufficient_history", "avg_mae", "avg_nmae"}. Each
+    row is {"branch", "product", "mae", "nmae", "naive_mae",
+    "naive_nmae"} -- None for all four when that (branch, product) pair
+    didn't have enough history to hold anything out, same honest "we
+    don't know yet" as generate_forecast itself, not a fabricated score.
+    """
+    from apps.accounts.models import Branch
+
+    reference_time = as_of if as_of is not None else timezone.now()
+    today_midnight = reference_time.replace(hour=0, minute=0, second=0, microsecond=0)
+    holdout_end_date = (today_midnight - datetime.timedelta(days=1)).date()
+    holdout_start_date = (today_midnight - datetime.timedelta(days=holdout_days)).date()
+
+    branch_list = (
+        list(branches)
+        if branches is not None
+        else list(Branch.objects.filter(is_active=True, is_commissary=False))
+    )
+    product_list = (
+        list(products) if products is not None else list(Product.objects.filter(is_active=True))
+    )
+
+    rows = []
+    for branch in branch_list:
+        for product in product_list:
+            series = build_daily_sales_series(branch, product, as_of=as_of)
+            errors = _compute_holdout_errors(series, holdout_days=holdout_days)
+            rows.append(
+                {
+                    "branch": branch.name,
+                    "product": product.name,
+                    "mae": errors["mae"],
+                    "nmae": errors["nmae"],
+                    "naive_mae": errors["naive_mae"],
+                    "naive_nmae": errors["naive_nmae"],
+                }
+            )
+
+    evaluated = [r for r in rows if r["mae"] is not None]
+    skipped = [r for r in rows if r["mae"] is None]
+    avg_mae = round(sum(r["mae"] for r in evaluated) / len(evaluated), 2) if evaluated else None
+    nmaes = [r["nmae"] for r in evaluated if r["nmae"] is not None]
+    avg_nmae = round(sum(nmaes) / len(nmaes), 4) if nmaes else None
+
+    return {
+        "as_of": reference_time.isoformat(),
+        "holdout_start_date": holdout_start_date.isoformat(),
+        "holdout_end_date": holdout_end_date.isoformat(),
+        "holdout_days": holdout_days,
+        "rows": rows,
+        "products_evaluated": len(evaluated),
+        "products_skipped_insufficient_history": len(skipped),
+        "avg_mae": avg_mae,
+        "avg_nmae": avg_nmae,
+    }
