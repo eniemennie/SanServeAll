@@ -66,6 +66,14 @@ class TestSingletonBehavior:
         assert config.default_forecast_days == 7
         assert config.ai_insights_enabled is True
 
+    def test_forecast_accuracy_nmae_threshold_defaults_to_twenty_percent(self):
+        """Revision #63 (adviser's MAJOR CONCERN): there was no pass/fail
+        accuracy gate anywhere in code before this. 0.20 (20% relative
+        error) is the chosen default -- a common forecasting rule of
+        thumb -- and it's configurable, not hardcoded."""
+        config = SystemConfiguration.load()
+        assert config.forecast_accuracy_nmae_threshold == 0.20
+
 
 class TestRiskThresholdsAreConfigurable:
     def test_rule_based_label_uses_configured_high_threshold(self):
@@ -215,6 +223,56 @@ class TestSystemConfigurationView:
         )
         assert response.status_code == 200
         assert b"greater than zero" in response.content
+
+    def test_owner_can_update_forecast_accuracy_threshold(self, owner_client):
+        response = owner_client.post(
+            reverse("system_config:system_configuration"),
+            {
+                "high_risk_days_threshold": "3",
+                "medium_risk_days_threshold": "10",
+                "default_forecast_days": "7",
+                "forecast_accuracy_nmae_threshold": "0.35",
+            },
+        )
+        assert response.status_code == 302
+        config = SystemConfiguration.load()
+        assert config.forecast_accuracy_nmae_threshold == 0.35
+
+    def test_zero_forecast_accuracy_threshold_is_rejected(self, owner_client):
+        response = owner_client.post(
+            reverse("system_config:system_configuration"),
+            {
+                "high_risk_days_threshold": "3",
+                "medium_risk_days_threshold": "10",
+                "default_forecast_days": "7",
+                "forecast_accuracy_nmae_threshold": "0",
+            },
+        )
+        assert response.status_code == 200
+        assert b"must be greater than zero" in response.content
+        # unchanged from the default
+        config = SystemConfiguration.load()
+        assert config.forecast_accuracy_nmae_threshold == 0.20
+
+    def test_omitting_the_accuracy_threshold_field_leaves_it_unchanged(self, owner_client):
+        """A POST from before this field existed (or a form that simply
+        doesn't resend it) must not silently reset it to zero and then
+        get rejected -- the view falls back to the current value."""
+        config = SystemConfiguration.load()
+        config.forecast_accuracy_nmae_threshold = 0.40
+        config.save()
+
+        response = owner_client.post(
+            reverse("system_config:system_configuration"),
+            {
+                "high_risk_days_threshold": "3",
+                "medium_risk_days_threshold": "10",
+                "default_forecast_days": "7",
+            },
+        )
+        assert response.status_code == 302
+        config.refresh_from_db()
+        assert config.forecast_accuracy_nmae_threshold == 0.40
 
     def test_unchecking_the_toggle_disables_ai_insights(self, owner_client):
         """Checkbox inputs send nothing at all when unchecked -- this

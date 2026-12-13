@@ -638,6 +638,10 @@ def get_forecasting_dashboard_summary(branch=None):
     rough heuristic (1 - MAE/demand), not a real statistical confidence
     interval -- documented as such rather than presented as more
     rigorous than it is."""
+    from apps.system_config.models import SystemConfiguration
+
+    accuracy_threshold = SystemConfiguration.load().forecast_accuracy_nmae_threshold
+
     batch = get_latest_forecast_batch(branch)
     rows = list(batch)
 
@@ -654,6 +658,10 @@ def get_forecasting_dashboard_summary(branch=None):
             "avg_confidence_pct": None,
             "model_count": 0,
             "naive_count": 0,
+            "accuracy_threshold": accuracy_threshold,
+            "forecasts_evaluated_for_accuracy": 0,
+            "forecasts_meeting_accuracy_threshold": None,
+            "pct_meeting_accuracy_threshold": None,
         }
 
     maes = [r.mae for r in rows if r.mae is not None]
@@ -694,6 +702,20 @@ def get_forecasting_dashboard_summary(branch=None):
             confidences.append(confidence)
     avg_confidence_pct = round(sum(confidences) / len(confidences), 1) if confidences else None
 
+    # Revision #63 (adviser's MAJOR CONCERN): how many of this batch's
+    # forecasts actually meet the configurable accuracy threshold, so the
+    # dashboard can show a real pass/fail count instead of just an
+    # average error number nobody is checking against anything. Only
+    # forecasts with an NMAE to judge are counted either way -- a NAIVE
+    # fallback row with no holdout history is "unrated", not "failing".
+    evaluated = [r for r in rows if r.nmae is not None]
+    forecasts_meeting_accuracy_threshold = (
+        sum(1 for r in evaluated if r.nmae <= accuracy_threshold) if evaluated else None
+    )
+    pct_meeting_accuracy_threshold = (
+        round(100 * forecasts_meeting_accuracy_threshold / len(evaluated), 1) if evaluated else None
+    )
+
     return {
         "predictions_made": len(rows),
         "products_forecasted": len({r.product_id for r in rows}),
@@ -704,6 +726,10 @@ def get_forecasting_dashboard_summary(branch=None):
         "nmae_improvement_pct": nmae_improvement_pct,
         "holtwinters_beats_naive": holtwinters_beats_naive,
         "avg_confidence_pct": avg_confidence_pct,
+        "accuracy_threshold": accuracy_threshold,
+        "forecasts_evaluated_for_accuracy": len(evaluated),
+        "forecasts_meeting_accuracy_threshold": forecasts_meeting_accuracy_threshold,
+        "pct_meeting_accuracy_threshold": pct_meeting_accuracy_threshold,
         "model_count": sum(1 for r in rows if r.model_used.startswith("HoltWinters")),
         "naive_count": sum(1 for r in rows if r.model_used == "NAIVE_AVERAGE"),
     }
