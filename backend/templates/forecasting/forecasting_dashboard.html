@@ -67,12 +67,29 @@
             {% endif %}
         </div>
     </div>
+    <div class="col-md-3">
+        <div class="jc-card p-3 p-md-4 text-center">
+            <div class="text-muted small">Meeting Accuracy Threshold&Dagger;</div>
+            {% if summary.pct_meeting_accuracy_threshold is not None %}
+            <div class="fs-4 fw-bold {% if summary.pct_meeting_accuracy_threshold >= 80 %}text-success{% else %}text-warning{% endif %}">
+                {{ summary.forecasts_meeting_accuracy_threshold }}/{{ summary.forecasts_evaluated_for_accuracy }}
+            </div>
+            <div class="text-muted small">{{ summary.pct_meeting_accuracy_threshold }}% within NMAE &le; {{ summary.accuracy_threshold }}</div>
+            {% else %}
+            <div class="fs-4 fw-bold">&mdash;</div>
+            <div class="text-muted small">Available once actual sales are recorded.</div>
+            {% endif %}
+        </div>
+    </div>
 </div>
 <p class="text-muted small mb-4">
     *Confidence is a simple heuristic (1 - error/predicted demand), not a formal statistical confidence interval.
     &dagger;NMAE (Normalized MAE = MAE &divide; mean actual demand over the holdout window) is a scale-free error
     measure, comparable across products with different demand levels unlike raw MAE; it's left blank when mean
     actual demand in that window was zero.
+    &Dagger;A forecast "meets the accuracy threshold" when its NMAE is at or below the configurable cutoff set in
+    System Configuration (currently {{ summary.accuracy_threshold }}) &mdash; forecasts with no NMAE yet are
+    excluded from both the numerator and denominator, not counted as failing.
 </p>
 
 <div class="jc-card p-3 mb-4">
@@ -210,7 +227,7 @@
             <div class="collapse" id="forecastGroup{{ group.product.pk }}">
                 <div class="table-responsive">
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>Branch</th><th>Date</th><th>Predicted Qty</th><th>Model</th><th>MAE</th><th>NMAE</th></tr></thead>
+                    <thead><tr><th>Branch</th><th>Date</th><th>Predicted Qty</th><th>Model</th><th>MAE</th><th>NMAE</th><th>Accuracy</th></tr></thead>
                     <tbody>
                         {% for f in group.rows|slice:":10" %}
                         <tr data-model="{% if f.model_used == 'NAIVE_AVERAGE' %}naive{% else %}model{% endif %}">
@@ -232,6 +249,15 @@
                             </td>
                             <td>{% if f.mae is not None %}{{ f.mae }}{% else %}&mdash;{% endif %}</td>
                             <td>{% if f.nmae is not None %}{{ f.nmae }}{% else %}&mdash;{% endif %}</td>
+                            <td>
+                                {% if f.meets_accuracy_threshold is None %}
+                                <span class="text-muted">&mdash;</span>
+                                {% elif f.meets_accuracy_threshold %}
+                                <span class="jc-badge jc-badge-adequate" title="NMAE {{ f.nmae }} is within the {{ summary.accuracy_threshold }} threshold">Meets threshold</span>
+                                {% else %}
+                                <span class="jc-badge jc-badge-critical" title="NMAE {{ f.nmae }} exceeds the {{ summary.accuracy_threshold }} threshold">Below threshold</span>
+                                {% endif %}
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -257,6 +283,15 @@
                             </td>
                             <td>{% if f.mae is not None %}{{ f.mae }}{% else %}&mdash;{% endif %}</td>
                             <td>{% if f.nmae is not None %}{{ f.nmae }}{% else %}&mdash;{% endif %}</td>
+                            <td>
+                                {% if f.meets_accuracy_threshold is None %}
+                                <span class="text-muted">&mdash;</span>
+                                {% elif f.meets_accuracy_threshold %}
+                                <span class="jc-badge jc-badge-adequate" title="NMAE {{ f.nmae }} is within the {{ summary.accuracy_threshold }} threshold">Meets threshold</span>
+                                {% else %}
+                                <span class="jc-badge jc-badge-critical" title="NMAE {{ f.nmae }} exceeds the {{ summary.accuracy_threshold }} threshold">Below threshold</span>
+                                {% endif %}
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>

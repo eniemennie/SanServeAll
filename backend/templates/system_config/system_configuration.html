@@ -58,6 +58,17 @@
             <input type="number" min="1" name="default_forecast_days" class="form-control" value="{{ config.default_forecast_days }}" style="max-width: 200px;">
         </div>
 
+        <div class="mb-4">
+            <label class="form-label small fw-semibold">Forecast Accuracy Threshold (NMAE)</label>
+            <input type="number" min="0.01" step="0.01" name="forecast_accuracy_nmae_threshold" class="form-control" value="{{ config.forecast_accuracy_nmae_threshold }}" style="max-width: 200px;">
+            <div class="form-text">
+                A forecast is flagged as below-threshold once its NMAE (Normalized MAE, a
+                relative error measure) exceeds this value &mdash; 0.20 means a 20% average
+                error is the cutoff. Forecasts with no NMAE yet (not enough history, or zero
+                demand in the holdout window) are never evaluated against this.
+            </div>
+        </div>
+
         <div class="d-flex gap-2">
             <button type="submit" class="btn" style="background: var(--jc-orange); color: #fff;">Save Changes</button>
             <a href="{% url 'system_config:system_configuration' %}" class="btn btn-outline-secondary">Cancel</a>

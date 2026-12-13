@@ -62,6 +62,10 @@ def system_configuration(request):
             high_threshold = int(request.POST.get("high_risk_days_threshold") or 0)
             medium_threshold = int(request.POST.get("medium_risk_days_threshold") or 0)
             forecast_days = int(request.POST.get("default_forecast_days") or 0)
+            accuracy_threshold = float(
+                request.POST.get("forecast_accuracy_nmae_threshold")
+                or config.forecast_accuracy_nmae_threshold
+            )
 
             if high_threshold <= 0 or medium_threshold <= 0 or forecast_days <= 0:
                 error = "All threshold and day values must be greater than zero."
@@ -71,16 +75,19 @@ def system_configuration(request):
                     "threshold -- otherwise nothing could ever be classified "
                     "as medium risk."
                 )
+            elif accuracy_threshold <= 0:
+                error = "Forecast accuracy threshold (NMAE) must be greater than zero."
             else:
                 config.admin_alert_email = request.POST.get("admin_alert_email", "").strip()
                 config.ai_insights_enabled = request.POST.get("ai_insights_enabled") == "on"
                 config.high_risk_days_threshold = high_threshold
                 config.medium_risk_days_threshold = medium_threshold
                 config.default_forecast_days = forecast_days
+                config.forecast_accuracy_nmae_threshold = accuracy_threshold
                 config.save()
                 return redirect("system_config:system_configuration")
         except (TypeError, ValueError):
-            error = "Please enter valid whole numbers for the threshold fields."
+            error = "Please enter valid numbers for the threshold fields."
 
     return render(
         request,

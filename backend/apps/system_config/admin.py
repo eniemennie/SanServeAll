@@ -23,6 +23,7 @@ class SystemConfigurationAdmin(admin.ModelAdmin):
         "high_risk_days_threshold",
         "medium_risk_days_threshold",
         "default_forecast_days",
+        "forecast_accuracy_nmae_threshold",
         "updated_at",
     )
 

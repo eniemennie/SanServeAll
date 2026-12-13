@@ -509,6 +509,78 @@ class TestGetForecastingDashboardSummary:
         assert summary["avg_naive_nmae"] == 0.30
 
 
+class TestAccuracyThresholdInDashboardSummary:
+    """Revision #63 (adviser's MAJOR CONCERN): the dashboard summary now
+    reports how many forecasts actually meet the configurable accuracy
+    threshold, not just an average error number nobody checks against
+    anything."""
+
+    def test_no_forecasts_leaves_accuracy_fields_none(self, branch):
+        summary = services.get_forecasting_dashboard_summary(branch)
+        assert summary["forecasts_evaluated_for_accuracy"] == 0
+        assert summary["forecasts_meeting_accuracy_threshold"] is None
+        assert summary["pct_meeting_accuracy_threshold"] is None
+        assert summary["accuracy_threshold"] == 0.20
+
+    def test_counts_forecasts_against_the_configured_threshold(self, branch, latte):
+        from apps.system_config.models import SystemConfiguration
+
+        cake = Product.objects.create(name="Cake", price="140.00")
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=8.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=1.0,
+            nmae=0.10,  # within default 0.20 threshold
+        )
+        Forecast.objects.create(
+            branch=branch,
+            product=cake,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=3.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=2.0,
+            nmae=0.50,  # above default 0.20 threshold
+        )
+
+        summary = services.get_forecasting_dashboard_summary(branch)
+        assert summary["forecasts_evaluated_for_accuracy"] == 2
+        assert summary["forecasts_meeting_accuracy_threshold"] == 1
+        assert summary["pct_meeting_accuracy_threshold"] == 50.0
+        assert (
+            summary["accuracy_threshold"]
+            == SystemConfiguration.load().forecast_accuracy_nmae_threshold
+        )
+
+    def test_forecasts_with_no_nmae_are_excluded_not_counted_as_failing(self, branch, latte):
+        cake = Product.objects.create(name="Cake", price="140.00")
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=8.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=1.0,
+            nmae=0.10,
+        )
+        # NAIVE_AVERAGE fallback, no holdout history -- must not count
+        # against the evaluated total or the pass rate.
+        Forecast.objects.create(
+            branch=branch,
+            product=cake,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=3.0,
+            model_used="NAIVE_AVERAGE",
+        )
+
+        summary = services.get_forecasting_dashboard_summary(branch)
+        assert summary["forecasts_evaluated_for_accuracy"] == 1
+        assert summary["forecasts_meeting_accuracy_threshold"] == 1
+        assert summary["pct_meeting_accuracy_threshold"] == 100.0
+
+
 class TestGetWeeklyDemandPattern:
     def test_sums_predicted_quantity_per_date(self, branch, latte):
         cake = Product.objects.create(name="Cake", price="140.00")
@@ -1119,6 +1191,65 @@ class TestForecastingDashboardView:
         assert "Simple Average" in content
         assert "NAIVE_AVERAGE" not in content
 
+    def test_accuracy_threshold_badge_shown_for_a_passing_forecast(
+        self, owner_client, branch, latte
+    ):
+        """Revision #63: a per-row pass/fail indicator against the
+        configurable accuracy threshold, not just a bare NMAE number."""
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=8.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=1.0,
+            nmae=0.10,
+        )
+
+        response = owner_client.get(
+            reverse("forecasting:forecasting_dashboard"), {"branch": branch.pk}
+        )
+        content = response.content.decode()
+        assert "Meets threshold" in content
+        assert "Below threshold" not in content
+
+    def test_accuracy_threshold_badge_shown_for_a_failing_forecast(
+        self, owner_client, branch, latte
+    ):
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=8.0,
+            model_used="HoltWinters(seasonal=7)",
+            mae=4.0,
+            nmae=0.50,
+        )
+
+        response = owner_client.get(
+            reverse("forecasting:forecasting_dashboard"), {"branch": branch.pk}
+        )
+        content = response.content.decode()
+        assert "Below threshold" in content
+
+    def test_no_accuracy_badge_shown_for_a_naive_fallback_with_no_nmae(
+        self, owner_client, branch, latte
+    ):
+        Forecast.objects.create(
+            branch=branch,
+            product=latte,
+            forecast_date=timezone.now().date(),
+            predicted_quantity=0.5,
+            model_used="NAIVE_AVERAGE",
+        )
+
+        response = owner_client.get(
+            reverse("forecasting:forecasting_dashboard"), {"branch": branch.pk}
+        )
+        content = response.content.decode()
+        assert "Meets threshold" not in content
+        assert "Below threshold" not in content
+
     def test_holtwinters_forecast_shows_plain_language_statistical_model_badge(
         self, owner_client, branch, latte
     ):
@@ -1248,14 +1379,16 @@ class TestForecastingDashboardView:
         assert "No demand expected" in content
 
     def test_empty_mae_and_confidence_cards_show_helper_text(self, owner_client, branch):
-        """No forecasts at all -- the Avg. MAE / Avg. Confidence cards
-        fall back to an em-dash, which used to give no explanation for
-        why they're empty."""
+        """No forecasts at all -- the Avg. MAE / Avg. Confidence / Meeting
+        Accuracy Threshold cards all fall back to an em-dash, which used
+        to give no explanation for why they're empty. A third card
+        (Revision #63's accuracy-threshold count) joined the original
+        two, so this now expects 3, not 2."""
         response = owner_client.get(
             reverse("forecasting:forecasting_dashboard"), {"branch": branch.pk}
         )
         content = response.content.decode()
-        assert content.count("Available once actual sales are recorded.") == 2
+        assert content.count("Available once actual sales are recorded.") == 3
 
     def test_demand_pattern_chart_has_a_units_per_day_axis_label(self, owner_client):
         response = owner_client.get(reverse("forecasting:forecasting_dashboard"))

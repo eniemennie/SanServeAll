@@ -51,6 +51,27 @@ class Forecast(models.Model):
     class Meta:
         ordering = ["-generated_at", "forecast_date"]
 
+    @property
+    def meets_accuracy_threshold(self):
+        """Whether this forecast's NMAE is within the configurable
+        accuracy threshold (Revision #63, adviser's MAJOR CONCERN: the
+        manuscript's "MAE <= 10" was purely a reported number -- nothing
+        in the system ever checked it, there was no pass/fail gate
+        anywhere). This gate is NMAE-based (relative error) rather than
+        raw MAE, since a single absolute-unit cutoff doesn't generalize
+        across products with very different demand levels -- the same
+        reasoning behind adding NMAE itself (Revision #66).
+
+        Returns None, not False, when nmae is itself None (not enough
+        history yet, or zero actual demand in the holdout window) --
+        there's nothing to judge pass/fail on, and treating "unrated" as
+        "failing" would be misleading."""
+        if self.nmae is None:
+            return None
+        from apps.system_config.models import SystemConfiguration
+
+        return self.nmae <= SystemConfiguration.load().forecast_accuracy_nmae_threshold
+
     def __str__(self):
         return (
             f"{self.product.name} @ {self.branch.name} on "

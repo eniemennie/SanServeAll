@@ -69,6 +69,24 @@ class SystemConfiguration(SingletonModel):
     high_risk_days_threshold = models.PositiveIntegerField(default=3)
     medium_risk_days_threshold = models.PositiveIntegerField(default=10)
     default_forecast_days = models.PositiveIntegerField(default=7)
+    # Revision #63 (adviser's MAJOR CONCERN): the manuscript reports an
+    # "MAE <= 10" accuracy target, but nothing in the system ever checked
+    # it -- it was purely a number computed and displayed, never a
+    # pass/fail gate. This is NMAE-based (relative error), not raw MAE,
+    # because a single absolute-unit cutoff doesn't generalize across
+    # products with very different demand levels (the same gap the
+    # Normalized MAE work, Revision #66, already addressed for reporting).
+    # 0.20 (20% relative error) is a commonly used forecasting rule of
+    # thumb for "acceptable" accuracy; configurable here so the adviser
+    # and client can tune it without a code change.
+    forecast_accuracy_nmae_threshold = models.FloatField(
+        default=0.20,
+        help_text="A forecast's accuracy is flagged as below threshold when its "
+        "NMAE (Normalized MAE, a relative error measure) exceeds this value. "
+        "0.20 means a 20% average error is the cutoff. Forecasts with no NMAE "
+        "yet (not enough history, or zero demand in the holdout window) are "
+        "never evaluated against this and show as unrated, not failing.",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     def clean(self):
@@ -77,6 +95,11 @@ class SystemConfiguration(SingletonModel):
                 "High-risk threshold must be lower than the medium-risk "
                 "threshold -- otherwise nothing could ever be classified "
                 "as medium risk."
+            )
+        if self.forecast_accuracy_nmae_threshold <= 0:
+            raise ValidationError(
+                "Forecast accuracy NMAE threshold must be a positive number "
+                "(it's a relative-error cutoff, e.g. 0.20 for 20%)."
             )
 
     def __str__(self):
