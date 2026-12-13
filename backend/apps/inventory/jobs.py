@@ -6,6 +6,7 @@ tested directly without going through APScheduler at all.
 """
 
 import logging
+import time
 
 from django.core.mail import mail_admins, send_mail
 
@@ -48,13 +49,22 @@ def run_low_stock_alert_job():
     stocked -- an alert that fires on every run regardless of real
     status would quickly get ignored like a smoke detector that's
     always beeping.
+
+    Revision #40: logs the job's own elapsed time (start to finish,
+    success or failure) -- same duration-logging pattern added to all
+    four scheduled jobs, previously missing everywhere.
     """
     from apps.inventory.services import get_low_stock_alerts_for_all_branches
 
+    start = time.perf_counter()
     try:
         alerts = get_low_stock_alerts_for_all_branches()
+        elapsed = time.perf_counter() - start
         if not alerts:
-            logger.info("Low-stock alert job: every branch is adequately stocked.")
+            logger.info(
+                "Low-stock alert job completed in %.2fs: every branch is adequately stocked.",
+                elapsed,
+            )
             return alerts
 
         lines = [f"{len(alerts)} branch(es) need attention:", ""]
@@ -64,10 +74,15 @@ def run_low_stock_alert_job():
                 f"{entry['low_count']} low stock"
             )
         _send_alert_email("SanServeAll: Low stock alert", "\n".join(lines))
-        logger.info("Low-stock alert job: sent alert for %s branch(es).", len(alerts))
+        logger.info(
+            "Low-stock alert job completed in %.2fs: sent alert for %s branch(es).",
+            elapsed,
+            len(alerts),
+        )
         return alerts
     except Exception:
-        logger.exception("Low-stock alert job failed entirely")
+        elapsed = time.perf_counter() - start
+        logger.exception("Low-stock alert job failed entirely after %.2fs", elapsed)
         _send_alert_email(
             "SanServeAll: Low-stock alert job failed",
             "The scheduled low-stock alert job raised an unhandled exception. Check logs.",
