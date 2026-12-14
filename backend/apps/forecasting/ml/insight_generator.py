@@ -55,6 +55,22 @@ GEMINI_API_URL = (
 )
 REQUEST_TIMEOUT_SECONDS = 15
 
+# Item #128 (Dean's Dec 12 letter): a live validation run against this exact
+# model found every real response truncated to 4-6 words ("Items are:
+# Spanish Latte,", "Croissant demand at"). Cause, confirmed against Google's
+# own Gemini 3 developer docs and forum: Gemini 3's "thinking" tokens are
+# spent out of the SAME maxOutputTokens budget as the visible answer, and
+# thinkingLevel defaults to "high" when not set explicitly -- so the old
+# 150-token budget (sized for gemini-2.5-flash, which had no such thinking
+# step) was silently consumed by invisible reasoning before the model ever
+# wrote the actual sentence. "minimal" is the lowest level Flash supports,
+# and Google's own docs say even "minimal" "does not guarantee that
+# thinking is off" -- so the budget below is also raised with real
+# headroom, and _call_gemini_api treats a MAX_TOKENS finish as a failure
+# (falls back to the template) rather than ever showing a cut-off sentence
+# to a branch owner.
+MAX_OUTPUT_TOKENS = 500
+
 
 def _build_prompt(insight_type, context):
     if insight_type == "STOCKOUT_WARNING":
@@ -91,13 +107,37 @@ def _call_gemini_api(prompt):
             },
             json={
                 "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-                "generationConfig": {"maxOutputTokens": 150},
+                "generationConfig": {
+                    "maxOutputTokens": MAX_OUTPUT_TOKENS,
+                    "thinkingConfig": {"thinkingLevel": "minimal"},
+                },
             },
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
         response.raise_for_status()
         data = response.json()
-        return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        candidate = data["candidates"][0]
+        finish_reason = candidate.get("finishReason")
+        parts = candidate.get("content", {}).get("parts", [])
+        text = parts[0]["text"].strip() if parts else ""
+
+        if finish_reason == "MAX_TOKENS":
+            # Even with thinkingLevel="minimal" and real headroom, Google's
+            # own docs don't guarantee thinking tokens stay under the cap --
+            # a MAX_TOKENS finish means the budget ran out before (or right
+            # as) the model finished its sentence, so `text` here, even if
+            # non-empty, may be a cut-off fragment. Never show a fragment to
+            # a branch owner as if it were a complete recommendation.
+            logger.warning(
+                "Gemini response hit MAX_TOKENS (usageMetadata=%s); "
+                "falling back to template message instead of a possibly "
+                "truncated fragment: %r",
+                data.get("usageMetadata"),
+                text,
+            )
+            return None
+
+        return text or None
     except Exception:
         logger.exception("Gemini API call failed; falling back to template message.")
         return None
