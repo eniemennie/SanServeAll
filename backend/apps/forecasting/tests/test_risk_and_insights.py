@@ -378,6 +378,84 @@ class TestInsightGenerator:
         with pytest.raises(ValueError):
             generate_insight("NOT_A_REAL_TYPE", {})
 
+    def test_max_tokens_finish_with_no_visible_text_falls_back_to_template(self, settings):
+        """Item #128 (Dean's Dec 12 letter): a live validation run found
+        Gemini 3's default thinking behavior silently consuming the whole
+        maxOutputTokens budget, leaving MAX_TOKENS with no visible answer.
+        That must fall back to the template, not surface nothing/a crash."""
+        settings.GEMINI_API_KEY = "fake-test-key"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": []}}],
+            "usageMetadata": {"thoughtsTokenCount": 500, "candidatesTokenCount": 0},
+        }
+        mock_response.raise_for_status.return_value = None
+
+        with patch(
+            "apps.forecasting.ml.insight_generator.requests.post", return_value=mock_response
+        ):
+            message, generated_by_ai = generate_insight(
+                "STOCKOUT_WARNING",
+                {"branch_name": "Lipa City", "at_risk_items": "Spanish Latte (HIGH)"},
+            )
+
+        assert generated_by_ai is False
+        assert "Lipa City" in message
+        assert "Spanish Latte" in message
+
+    def test_max_tokens_finish_with_partial_text_falls_back_not_the_fragment(self, settings):
+        """A MAX_TOKENS finish with SOME text still means the sentence may
+        be cut off mid-thought (reproduces the real truncated outputs seen
+        in #128's validation run, e.g. "Items are: Spanish Latte,") -- the
+        fragment must never be shown as if it were a complete answer."""
+        settings.GEMINI_API_KEY = "fake-test-key"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "candidates": [
+                {
+                    "finishReason": "MAX_TOKENS",
+                    "content": {"parts": [{"text": "Items are: Spanish Latte,"}]},
+                }
+            ],
+            "usageMetadata": {"thoughtsTokenCount": 495, "candidatesTokenCount": 5},
+        }
+        mock_response.raise_for_status.return_value = None
+
+        with patch(
+            "apps.forecasting.ml.insight_generator.requests.post", return_value=mock_response
+        ):
+            message, generated_by_ai = generate_insight(
+                "STOCKOUT_WARNING",
+                {"branch_name": "Lipa City", "at_risk_items": "Spanish Latte (HIGH)"},
+            )
+
+        assert generated_by_ai is False
+        assert message != "Items are: Spanish Latte,"
+        assert "Lipa City" in message
+
+    def test_request_sets_thinking_level_and_raised_token_budget(self, settings):
+        """The fix for #128's truncation finding: thinkingLevel="minimal"
+        and a real maxOutputTokens headroom must actually be sent on every
+        call, not just documented in a comment."""
+        settings.GEMINI_API_KEY = "fake-test-key"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "All good."}]}}]
+        }
+        mock_response.raise_for_status.return_value = None
+
+        with patch(
+            "apps.forecasting.ml.insight_generator.requests.post", return_value=mock_response
+        ) as mock_post:
+            generate_insight(
+                "STOCKOUT_WARNING",
+                {"branch_name": "Lipa City", "at_risk_items": "Spanish Latte (HIGH)"},
+            )
+
+        sent_config = mock_post.call_args.kwargs["json"]["generationConfig"]
+        assert sent_config["thinkingConfig"] == {"thinkingLevel": "minimal"}
+        assert sent_config["maxOutputTokens"] >= 500
+
 
 class TestGenerateInsightsForAllBranches:
     def test_only_generates_for_branches_with_at_risk_items(self, branch, latte, settings):
