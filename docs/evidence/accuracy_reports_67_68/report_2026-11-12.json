@@ -1,0 +1,84 @@
+{
+  "as_of": "2026-11-12T00:00:00+08:00",
+  "holdout_start_date": "2026-11-05",
+  "holdout_end_date": "2026-11-11",
+  "holdout_days": 7,
+  "rows": [
+    {
+      "branch": "Alangilan",
+      "product": "Americano",
+      "mae": 0.19,
+      "nmae": 0.2206,
+      "naive_mae": 0.24,
+      "naive_nmae": 0.2833
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Caramel Machiatto (Iced)",
+      "mae": 0.57,
+      "nmae": 0.9962,
+      "naive_mae": 0.54,
+      "naive_nmae": 0.9475
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Classic Cashew (Solo)",
+      "mae": 0.83,
+      "nmae": 0.3404,
+      "naive_mae": 0.77,
+      "naive_nmae": 0.3153
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Americano",
+      "mae": 0.25,
+      "nmae": null,
+      "naive_mae": 0.21,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Caramel Machiatto (Iced)",
+      "mae": 1.06,
+      "nmae": 1.0645,
+      "naive_mae": 1.03,
+      "naive_nmae": 1.03
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Classic Cashew (Solo)",
+      "mae": 2.45,
+      "nmae": 0.8177,
+      "naive_mae": 2.29,
+      "naive_nmae": 0.7619
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Americano",
+      "mae": 1.48,
+      "nmae": 1.1525,
+      "naive_mae": 1.28,
+      "naive_nmae": 0.9922
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Caramel Machiatto (Iced)",
+      "mae": 0.13,
+      "nmae": null,
+      "naive_mae": 0.0,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Classic Cashew (Solo)",
+      "mae": 2.73,
+      "nmae": 1.3644,
+      "naive_mae": 2.31,
+      "naive_nmae": 1.1536
+    }
+  ],
+  "products_evaluated": 9,
+  "products_skipped_insufficient_history": 0,
+  "avg_mae": 1.08,
+  "avg_nmae": 0.8509
+}
