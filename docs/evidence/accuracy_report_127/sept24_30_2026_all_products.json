@@ -1,0 +1,2844 @@
+{
+  "as_of": "2026-10-01T00:00:00+08:00",
+  "holdout_start_date": "2026-09-24",
+  "holdout_end_date": "2026-09-30",
+  "holdout_days": 7,
+  "rows": [
+    {
+      "branch": "Alangilan",
+      "product": "Accuracy Report Test Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Almond (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Almond (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Almond (Mini)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Almond (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Americano",
+      "mae": 0.51,
+      "nmae": 0.9,
+      "naive_mae": 0.51,
+      "naive_nmae": 0.8925
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Americano (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Americano (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Banana Bread",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Biscoff Banoffee Pie",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Biscoff Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Biscoff Sea Salt Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Broas (Jar)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Brownies",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Butter (kg)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Butter Toast (Jar)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Cafe Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Cafe Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Cafe Latte (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Cappuccino",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Caramel Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Caramel Macchiato",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Caramel Macchiato Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Caramel Machiatto (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Caramel Machiatto (Iced)",
+      "mae": 0.46,
+      "nmae": 1.6114,
+      "naive_mae": 0.41,
+      "naive_nmae": 1.435
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Caramel Machiatto Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Carbonara",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Cheeserolls (Box of 6)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Cheeserolls (Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Chicken Pesto",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Chicken Pesto Pasta",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Choco Hazelnut (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Choco Hazelnut (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Choco Hazelnut (Mini)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Choco Hazelnut (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Chocolate Cake Slice",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Chocolate Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Chocolate Ice Shaken",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Classic Cashew (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Classic Cashew (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Classic Cashew (Mini)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Classic Cashew (Solo)",
+      "mae": 1.01,
+      "nmae": 0.4139,
+      "naive_mae": 0.5,
+      "naive_nmae": 0.2053
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Classic Ensaymada (Box of 4)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Classic Ensaymada (Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Classic Tiramisu",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Cookies & Cream Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Creamy Leche Flan (Family Flan)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Creamy Leche Flan (Tub)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Creamy Truffle Pasta",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Dark Cookies & Cream (Non-Coffee)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Dark Cookies & Cream Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Double Dutch Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Eggs (tray)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Ensaymada",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Flour (kg)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Hot Chocolate",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "House Blend Iced Tea",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Java Chip",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Java Chip Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Lasagna",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Lengua de Gato (Small Jar)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Matcha Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Matcha Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Matcha Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Matcha Latte (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Matcha Pistachio (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Matcha Pistachio (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Matcha Pistachio (Mini)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Matcha Pistachio (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Matcha Sea Salt Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Milk (liter)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Mixed Box (3 Cheeserolls + 2 Ensaymada)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Mixed Nuts (200g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Mocha Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Mocha Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Mocha Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Mocha Latte (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Mocha Walnut (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Mocha Walnut (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Mocha Walnut (Mini)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Mocha Walnut (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Original Caramel Bites",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Original Caramel Bites (Big 400g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Original Caramel Bites (Small 200g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Pistachio (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Pistachio (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Pistachio (Mini)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Pistachio (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Pistachio Tiramisu",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Revel Bar",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Salted Caramel Bites",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Salted Caramel Bites (Big 400g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Salted Caramel Bites (Small 200g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Salted Caramel Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Salted Caramel Macchiato",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Salted Caramel Machiatto (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Salted Caramel Machiatto (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Salted Caramel Machiatto Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Sans Rival Breakfast Plate",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Sans Rival Slice",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Sea Salt Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Shrimp Marinara",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Silvanas (Box of 10)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Silvanas (Box of 20)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Silvanas \u2013 Classic Cashew (Per Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Silvanas \u2013 Pistachio (Per Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Silvanas \u2013 Walnut (Per Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Spanish Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Spanish Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Spanish Latte (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Spanish Sea Salt Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Strawberry Cream Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Strawberry Ice Shaken",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Strawberry Matcha",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Sugar (kg)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Tea Cookies (Big)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Tea Cookies (Small)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Alangilan",
+      "product": "Ube Ice Shaken",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Accuracy Report Test Latte",
+      "mae": 1.08,
+      "nmae": 1.0849,
+      "naive_mae": 1.06,
+      "naive_nmae": 1.0614
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Almond (7in Square)",
+      "mae": 1.1,
+      "nmae": 2.5681,
+      "naive_mae": 0.64,
+      "naive_nmae": 1.4833
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Almond (8in Round)",
+      "mae": 0.93,
+      "nmae": 3.2528,
+      "naive_mae": 0.64,
+      "naive_nmae": 2.25
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Almond (Mini)",
+      "mae": 2.87,
+      "nmae": null,
+      "naive_mae": 0.57,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Almond (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Americano",
+      "mae": 1.97,
+      "nmae": 0.9179,
+      "naive_mae": 2.08,
+      "naive_nmae": 0.9713
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Americano (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Americano (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Banana Bread",
+      "mae": 0.94,
+      "nmae": 1.6369,
+      "naive_mae": 0.79,
+      "naive_nmae": 1.375
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Biscoff Banoffee Pie",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Biscoff Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Biscoff Sea Salt Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Broas (Jar)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Brownies",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Butter (kg)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Butter Toast (Jar)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Cafe Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Cafe Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Cafe Latte (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Cappuccino",
+      "mae": 0.77,
+      "nmae": 2.7,
+      "naive_mae": 0.56,
+      "naive_nmae": 1.96
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Caramel Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Caramel Macchiato",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Caramel Macchiato Frappe",
+      "mae": 1.23,
+      "nmae": null,
+      "naive_mae": 0.57,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Caramel Machiatto (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Caramel Machiatto (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Caramel Machiatto Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Carbonara",
+      "mae": 1.16,
+      "nmae": 1.3583,
+      "naive_mae": 1.2,
+      "naive_nmae": 1.395
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Cheeserolls (Box of 6)",
+      "mae": 0.44,
+      "nmae": 3.0509,
+      "naive_mae": 0.45,
+      "naive_nmae": 3.15
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Cheeserolls (Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Chicken Pesto",
+      "mae": 0.68,
+      "nmae": 1.591,
+      "naive_mae": 0.64,
+      "naive_nmae": 1.4833
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Chicken Pesto Pasta",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Choco Hazelnut (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Choco Hazelnut (8in Round)",
+      "mae": 2.27,
+      "nmae": 5.3004,
+      "naive_mae": 0.89,
+      "naive_nmae": 2.0667
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Choco Hazelnut (Mini)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Choco Hazelnut (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Chocolate Cake Slice",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Chocolate Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Chocolate Ice Shaken",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Classic Cashew (7in Square)",
+      "mae": 4.82,
+      "nmae": 2.4105,
+      "naive_mae": 2.58,
+      "naive_nmae": 1.2914
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Classic Cashew (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Classic Cashew (Mini)",
+      "mae": 1.21,
+      "nmae": 0.6531,
+      "naive_mae": 1.76,
+      "naive_nmae": 0.9454
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Classic Cashew (Solo)",
+      "mae": 2.44,
+      "nmae": 0.947,
+      "naive_mae": 2.41,
+      "naive_nmae": 0.9367
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Classic Ensaymada (Box of 4)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Classic Ensaymada (Piece)",
+      "mae": 1.72,
+      "nmae": 1.2068,
+      "naive_mae": 1.51,
+      "naive_nmae": 1.057
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Classic Tiramisu",
+      "mae": 0.78,
+      "nmae": 0.9085,
+      "naive_mae": 0.76,
+      "naive_nmae": 0.8817
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Cookies & Cream Frappe",
+      "mae": 0.63,
+      "nmae": 1.4597,
+      "naive_mae": 0.89,
+      "naive_nmae": 2.0667
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Creamy Leche Flan (Family Flan)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Creamy Leche Flan (Tub)",
+      "mae": 1.5,
+      "nmae": 1.1658,
+      "naive_mae": 1.16,
+      "naive_nmae": 0.9044
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Creamy Truffle Pasta",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Dark Cookies & Cream (Non-Coffee)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Dark Cookies & Cream Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Double Dutch Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Eggs (tray)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Ensaymada",
+      "mae": 1.98,
+      "nmae": 6.9266,
+      "naive_mae": 0.47,
+      "naive_nmae": 1.645
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Flour (kg)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Hot Chocolate",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "House Blend Iced Tea",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Java Chip",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Java Chip Frappe",
+      "mae": 2.05,
+      "nmae": 1.3031,
+      "naive_mae": 1.3,
+      "naive_nmae": 0.8255
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Lasagna",
+      "mae": 2.34,
+      "nmae": 2.3425,
+      "naive_mae": 1.46,
+      "naive_nmae": 1.4586
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Lengua de Gato (Small Jar)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Matcha Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Matcha Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Matcha Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Matcha Latte (Iced)",
+      "mae": 0.37,
+      "nmae": 2.5735,
+      "naive_mae": 0.35,
+      "naive_nmae": 2.45
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Matcha Pistachio (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Matcha Pistachio (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Matcha Pistachio (Mini)",
+      "mae": 1.43,
+      "nmae": null,
+      "naive_mae": 0.5,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Matcha Pistachio (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Matcha Sea Salt Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Milk (liter)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Mixed Box (3 Cheeserolls + 2 Ensaymada)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Mixed Nuts (200g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Mocha Frappe",
+      "mae": 0.77,
+      "nmae": null,
+      "naive_mae": 0.43,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Mocha Latte",
+      "mae": 1.18,
+      "nmae": 4.1381,
+      "naive_mae": 0.64,
+      "naive_nmae": 2.25
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Mocha Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Mocha Latte (Iced)",
+      "mae": 1.04,
+      "nmae": 1.8174,
+      "naive_mae": 0.88,
+      "naive_nmae": 1.5325
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Mocha Walnut (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Mocha Walnut (8in Round)",
+      "mae": 0.84,
+      "nmae": 1.9641,
+      "naive_mae": 0.58,
+      "naive_nmae": 1.36
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Mocha Walnut (Mini)",
+      "mae": 0.52,
+      "nmae": null,
+      "naive_mae": 0.36,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Mocha Walnut (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Original Caramel Bites",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Original Caramel Bites (Big 400g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Original Caramel Bites (Small 200g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Pistachio (7in Square)",
+      "mae": 2.01,
+      "nmae": 2.8202,
+      "naive_mae": 0.85,
+      "naive_nmae": 1.186
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Pistachio (8in Round)",
+      "mae": 1.41,
+      "nmae": 0.9897,
+      "naive_mae": 1.39,
+      "naive_nmae": 0.971
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Pistachio (Mini)",
+      "mae": 3.96,
+      "nmae": 27.7211,
+      "naive_mae": 1.0,
+      "naive_nmae": 6.98
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Pistachio (Solo)",
+      "mae": 1.13,
+      "nmae": 1.1298,
+      "naive_mae": 1.23,
+      "naive_nmae": 1.2329
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Pistachio Tiramisu",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Revel Bar",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Salted Caramel Bites",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Salted Caramel Bites (Big 400g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Salted Caramel Bites (Small 200g)",
+      "mae": 0.61,
+      "nmae": 1.0619,
+      "naive_mae": 0.63,
+      "naive_nmae": 1.1075
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Salted Caramel Frappe",
+      "mae": 1.05,
+      "nmae": 1.8422,
+      "naive_mae": 0.76,
+      "naive_nmae": 1.3225
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Salted Caramel Macchiato",
+      "mae": 2.43,
+      "nmae": null,
+      "naive_mae": 0.5,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Salted Caramel Machiatto (Hot)",
+      "mae": 0.53,
+      "nmae": null,
+      "naive_mae": 0.36,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Salted Caramel Machiatto (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Salted Caramel Machiatto Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Sans Rival Breakfast Plate",
+      "mae": 1.6,
+      "nmae": 2.2344,
+      "naive_mae": 0.96,
+      "naive_nmae": 1.342
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Sans Rival Slice",
+      "mae": 1.15,
+      "nmae": 4.0158,
+      "naive_mae": 0.59,
+      "naive_nmae": 2.075
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Sea Salt Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Shrimp Marinara",
+      "mae": 2.63,
+      "nmae": 3.6781,
+      "naive_mae": 0.78,
+      "naive_nmae": 1.086
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Silvanas (Box of 10)",
+      "mae": 1.54,
+      "nmae": 1.3498,
+      "naive_mae": 1.35,
+      "naive_nmae": 1.1788
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Silvanas (Box of 20)",
+      "mae": 2.58,
+      "nmae": 0.9497,
+      "naive_mae": 2.44,
+      "naive_nmae": 0.8989
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Silvanas \u2013 Classic Cashew (Per Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Silvanas \u2013 Pistachio (Per Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Silvanas \u2013 Walnut (Per Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Spanish Latte",
+      "mae": 0.61,
+      "nmae": 0.7166,
+      "naive_mae": 1.1,
+      "naive_nmae": 1.285
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Spanish Latte (Hot)",
+      "mae": 1.22,
+      "nmae": 8.5586,
+      "naive_mae": 0.81,
+      "naive_nmae": 5.65
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Spanish Latte (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Spanish Sea Salt Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Strawberry Cream Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Strawberry Ice Shaken",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Strawberry Matcha",
+      "mae": 1.33,
+      "nmae": 1.1609,
+      "naive_mae": 1.23,
+      "naive_nmae": 1.08
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Sugar (kg)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Tea Cookies (Big)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Tea Cookies (Small)",
+      "mae": 1.02,
+      "nmae": 1.4302,
+      "naive_mae": 0.9,
+      "naive_nmae": 1.258
+    },
+    {
+      "branch": "Batangas City",
+      "product": "Ube Ice Shaken",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Accuracy Report Test Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Almond (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Almond (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Almond (Mini)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Almond (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Americano",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Americano (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Americano (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Banana Bread",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Biscoff Banoffee Pie",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Biscoff Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Biscoff Sea Salt Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Broas (Jar)",
+      "mae": 0.86,
+      "nmae": null,
+      "naive_mae": 0.57,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Brownies",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Butter (kg)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Butter Toast (Jar)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Cafe Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Cafe Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Cafe Latte (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Cappuccino",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Caramel Frappe",
+      "mae": 1.11,
+      "nmae": 2.5998,
+      "naive_mae": 0.89,
+      "naive_nmae": 2.0667
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Caramel Macchiato",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Caramel Macchiato Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Caramel Machiatto (Hot)",
+      "mae": 0.99,
+      "nmae": 2.3157,
+      "naive_mae": 0.89,
+      "naive_nmae": 2.0667
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Caramel Machiatto (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Caramel Machiatto Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Carbonara",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Cheeserolls (Box of 6)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Cheeserolls (Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Chicken Pesto",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Chicken Pesto Pasta",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Choco Hazelnut (7in Square)",
+      "mae": 0.87,
+      "nmae": 1.5262,
+      "naive_mae": 0.82,
+      "naive_nmae": 1.4275
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Choco Hazelnut (8in Round)",
+      "mae": 0.74,
+      "nmae": 1.7331,
+      "naive_mae": 0.64,
+      "naive_nmae": 1.5
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Choco Hazelnut (Mini)",
+      "mae": 1.17,
+      "nmae": 1.6377,
+      "naive_mae": 1.02,
+      "naive_nmae": 1.426
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Choco Hazelnut (Solo)",
+      "mae": 5.98,
+      "nmae": 20.9265,
+      "naive_mae": 0.64,
+      "naive_nmae": 2.25
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Chocolate Cake Slice",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Chocolate Frappe",
+      "mae": 0.87,
+      "nmae": 1.5146,
+      "naive_mae": 0.73,
+      "naive_nmae": 1.27
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Chocolate Ice Shaken",
+      "mae": 0.29,
+      "nmae": 2.0146,
+      "naive_mae": 0.55,
+      "naive_nmae": 3.85
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Classic Cashew (7in Square)",
+      "mae": 0.63,
+      "nmae": 0.6346,
+      "naive_mae": 0.79,
+      "naive_nmae": 0.7857
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Classic Cashew (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Classic Cashew (Mini)",
+      "mae": 2.0,
+      "nmae": 1.3977,
+      "naive_mae": 1.64,
+      "naive_nmae": 1.15
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Classic Cashew (Solo)",
+      "mae": 1.95,
+      "nmae": 0.759,
+      "naive_mae": 2.3,
+      "naive_nmae": 0.8933
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Classic Ensaymada (Box of 4)",
+      "mae": 1.07,
+      "nmae": 1.2472,
+      "naive_mae": 0.92,
+      "naive_nmae": 1.075
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Classic Ensaymada (Piece)",
+      "mae": 0.7,
+      "nmae": 1.6405,
+      "naive_mae": 0.7,
+      "naive_nmae": 1.64
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Classic Tiramisu",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Cookies & Cream Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Creamy Leche Flan (Family Flan)",
+      "mae": 0.72,
+      "nmae": 1.2565,
+      "naive_mae": 0.63,
+      "naive_nmae": 1.1075
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Creamy Leche Flan (Tub)",
+      "mae": 1.75,
+      "nmae": 0.9449,
+      "naive_mae": 1.79,
+      "naive_nmae": 0.9615
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Creamy Truffle Pasta",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Dark Cookies & Cream (Non-Coffee)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Dark Cookies & Cream Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Double Dutch Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Eggs (tray)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Ensaymada",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Flour (kg)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Hot Chocolate",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "House Blend Iced Tea",
+      "mae": 1.49,
+      "nmae": 1.301,
+      "naive_mae": 1.39,
+      "naive_nmae": 1.2138
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Java Chip",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Java Chip Frappe",
+      "mae": 2.34,
+      "nmae": 5.4673,
+      "naive_mae": 1.24,
+      "naive_nmae": 2.9
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Lasagna",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Lengua de Gato (Small Jar)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Matcha Frappe",
+      "mae": 0.99,
+      "nmae": 1.1507,
+      "naive_mae": 0.95,
+      "naive_nmae": 1.1067
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Matcha Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Matcha Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Matcha Latte (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Matcha Pistachio (7in Square)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Matcha Pistachio (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Matcha Pistachio (Mini)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Matcha Pistachio (Solo)",
+      "mae": 2.51,
+      "nmae": 17.5462,
+      "naive_mae": 0.5,
+      "naive_nmae": 3.5
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Matcha Sea Salt Latte",
+      "mae": 1.1,
+      "nmae": 1.5347,
+      "naive_mae": 1.22,
+      "naive_nmae": 1.71
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Milk (liter)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Mixed Box (3 Cheeserolls + 2 Ensaymada)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Mixed Nuts (200g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Mocha Frappe",
+      "mae": 1.09,
+      "nmae": 1.277,
+      "naive_mae": 1.04,
+      "naive_nmae": 1.215
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Mocha Latte",
+      "mae": 1.53,
+      "nmae": 0.9723,
+      "naive_mae": 1.54,
+      "naive_nmae": 0.9809
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Mocha Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Mocha Latte (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Mocha Walnut (7in Square)",
+      "mae": 0.6,
+      "nmae": 4.1885,
+      "naive_mae": 0.5,
+      "naive_nmae": 3.5
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Mocha Walnut (8in Round)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Mocha Walnut (Mini)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Mocha Walnut (Solo)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Original Caramel Bites",
+      "mae": 4.12,
+      "nmae": 2.8824,
+      "naive_mae": 2.36,
+      "naive_nmae": 1.655
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Original Caramel Bites (Big 400g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Original Caramel Bites (Small 200g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Pistachio (7in Square)",
+      "mae": 0.76,
+      "nmae": 0.4813,
+      "naive_mae": 0.85,
+      "naive_nmae": 0.5391
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Pistachio (8in Round)",
+      "mae": 1.24,
+      "nmae": 4.3287,
+      "naive_mae": 0.9,
+      "naive_nmae": 3.15
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Pistachio (Mini)",
+      "mae": 2.97,
+      "nmae": 4.1554,
+      "naive_mae": 1.45,
+      "naive_nmae": 2.03
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Pistachio (Solo)",
+      "mae": 2.25,
+      "nmae": 7.8755,
+      "naive_mae": 1.0,
+      "naive_nmae": 3.5
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Pistachio Tiramisu",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Revel Bar",
+      "mae": 1.29,
+      "nmae": 1.8067,
+      "naive_mae": 1.07,
+      "naive_nmae": 1.5
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Salted Caramel Bites",
+      "mae": 2.58,
+      "nmae": 1.0603,
+      "naive_mae": 2.61,
+      "naive_nmae": 1.0759
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Salted Caramel Bites (Big 400g)",
+      "mae": 1.0,
+      "nmae": null,
+      "naive_mae": 0.71,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Salted Caramel Bites (Small 200g)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Salted Caramel Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Salted Caramel Macchiato",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Salted Caramel Machiatto (Hot)",
+      "mae": 1.23,
+      "nmae": 2.8687,
+      "naive_mae": 0.89,
+      "naive_nmae": 2.0667
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Salted Caramel Machiatto (Iced)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Salted Caramel Machiatto Frappe",
+      "mae": 0.97,
+      "nmae": 1.3606,
+      "naive_mae": 0.93,
+      "naive_nmae": 1.3
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Sans Rival Breakfast Plate",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Sans Rival Slice",
+      "mae": 1.07,
+      "nmae": 1.8721,
+      "naive_mae": 0.88,
+      "naive_nmae": 1.5375
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Sea Salt Latte",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Shrimp Marinara",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Silvanas (Box of 10)",
+      "mae": 2.56,
+      "nmae": 1.1957,
+      "naive_mae": 1.74,
+      "naive_nmae": 0.814
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Silvanas (Box of 20)",
+      "mae": 2.76,
+      "nmae": 2.7592,
+      "naive_mae": 1.37,
+      "naive_nmae": 1.3686
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Silvanas \u2013 Classic Cashew (Per Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Silvanas \u2013 Pistachio (Per Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Silvanas \u2013 Walnut (Per Piece)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Spanish Latte",
+      "mae": 1.42,
+      "nmae": 0.9925,
+      "naive_mae": 1.33,
+      "naive_nmae": 0.929
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Spanish Latte (Hot)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Spanish Latte (Iced)",
+      "mae": 0.95,
+      "nmae": 3.3405,
+      "naive_mae": 0.74,
+      "naive_nmae": 2.6
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Spanish Sea Salt Latte",
+      "mae": 1.04,
+      "nmae": 2.4241,
+      "naive_mae": 0.79,
+      "naive_nmae": 1.8333
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Strawberry Cream Frappe",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Strawberry Ice Shaken",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Strawberry Matcha",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Sugar (kg)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Tea Cookies (Big)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Tea Cookies (Small)",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    },
+    {
+      "branch": "Lipa City",
+      "product": "Ube Ice Shaken",
+      "mae": null,
+      "nmae": null,
+      "naive_mae": null,
+      "naive_nmae": null
+    }
+  ],
+  "products_evaluated": 89,
+  "products_skipped_insufficient_history": 265,
+  "avg_mae": 1.48,
+  "avg_nmae": 2.8857
+}
