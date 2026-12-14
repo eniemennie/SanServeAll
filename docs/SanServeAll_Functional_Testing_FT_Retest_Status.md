@@ -5,6 +5,13 @@ initially passed functional tests with the corresponding defect
 corrections. Provide the actual retest evidence for FT-15, FT-16 and
 FT-17."
 
+**Status: all three resolved.** FT-15 and FT-16 were already addressed
+in earlier passes; FT-17 (the item blocking item #106) is closed out in
+this pass, now that the manuscript's own Appendix B (Table B-1 /
+Table B-14) supplied FT-17's original test case description. The
+Dean's December 12 compliance letter also asked for two further checks
+on FT-15/FT-16 specifically — see those sections below.
+
 ## FT-15 — resolved, with evidence
 
 Already addressed and merged in PR #269 (branch
@@ -14,6 +21,16 @@ plain text, not misrendered dates — the original FT-15 failure
 scenario ("Export October sales ... the date shows wrong"). Evidence:
 `apps/analytics/tests/test_analytics_module.py`, the test(s) under the
 `"""Retest evidence for FT-15 ..."""` docstring.
+
+**Dean's Dec 12 check — FT-15 retest date:** the updated manuscript's
+own text (3.5.4 Deployment, Maintenance, and Turnover) states plainly:
+*"The dates of the FT-15 correction and retest ... were not
+confirmed."* This is the manuscript's own admission, not a gap in this
+codebase's evidence — the retest itself (PR #269, commit `bc124bf`) is
+dated by the commit and PR merge timestamp, which this repo does have;
+what is unconfirmed is the *original manual* retest date the
+manuscript's narrative text would cite. Flagging this plainly rather
+than inferring a date the manuscript itself says is unconfirmed.
 
 ## FT-16 — resolved, with evidence (identified and cross-referenced this pass)
 
@@ -34,28 +51,61 @@ explicit pointer to where its evidence already lives. No new code or
 tests were needed — the correction and its verification already
 existed.
 
-## FT-17 — status: unidentified, genuinely blocked
+**Dean's Dec 12 check — FT-16 reflected in the deployed version:** the
+fix (PR #125, commit `083cc5a`) is in this repo's `staging` branch and
+covered by passing tests, confirming it's present in the development
+codebase. Confirming it is also live on the actual PythonAnywhere
+deployment requires deployment access and stays deferred to item #72
+(PythonAnywhere deployment/sync), per the standing instruction to
+finish development-side work first.
 
-Unlike FT-15 and FT-16, nothing in this codebase, its commit history,
-or any document available in this sandbox names or describes what
-FT-17's original test case was. The adviser's revision-request letter
-(`SanServeAll_FINAL.pdf`) only references it by number, not by
-description — that description lives in the manuscript's own Appendix
-B (the full manual test-case list), which is not among the project
-files available in this environment.
+## FT-17 — resolved, with evidence
 
-**This cannot be honestly resolved here.** Retesting FT-17 requires
-first knowing what FT-17's original scenario was, which requires the
-actual Appendix B content (or the client/adviser naming it directly).
-Guessing at a plausible scenario and testing that instead would
-misrepresent what was actually verified — exactly the kind of gap the
-adviser's broader "reconcile claimed results with actual evidence"
-concern is about.
+**Original test case** (manuscript Appendix B, Table B-1, pulled from
+the updated manuscript PDF the client supplied): "Low-stock alert at
+threshold" — set a material's stock equal to its configured reorder
+level. Expected result: an alert shown at or below the reorder level.
+Actual result in the October 2026 test run: the alert only fired
+strictly below the level — a stock quantity exactly equal to the
+reorder threshold was silently missed. **Failed.**
 
-**Next step:** pull FT-17's original description from the manuscript's
-Appendix B (or ask the adviser/client directly which functional test
-case FT-17 refers to), then this doc can be completed the same way
-FT-15 and FT-16 were.
+**Fix:** per the manuscript's deployment/maintenance narrative,
+"Patch FT-17" was applied October 16, 2026. In the current codebase
+this is `Inventory.is_low_stock` (`apps/inventory/models.py`):
+
+```python
+@property
+def is_low_stock(self):
+    if self.reorder_threshold <= 0:
+        return False
+    return 0 < self.quantity_on_hand <= self.reorder_threshold
+```
+
+The comparison is `<=` against `reorder_threshold` — at-or-below
+triggers, matching the expected behavior, not the strictly-below bug
+the original test caught. This is the single source of truth the rest
+of the system uses: `get_resource_status_summary` and
+`get_low_stock_alerts_for_all_branches` (`apps/inventory/services.py`)
+both classify items via this same property, and the scheduled
+`run_low_stock_alert_job` (`apps/inventory/jobs.py`) runs on top of
+`get_low_stock_alerts_for_all_branches` — so the Dashboard, the
+Monitoring screen, and the scheduled email alert all agree by
+construction; there is no separate, divergent threshold check
+anywhere else to regress.
+
+**Retest evidence:**
+- `apps/inventory/tests/test_inventory_module.py::TestInventoryModelStatus::test_stock_at_or_below_threshold_is_low_stock` —
+  already existing, asserts the exact boundary (`quantity_on_hand == reorder_threshold`)
+  produces `is_low_stock == True` and `status_label == "Low Stock"`.
+- `apps/inventory/tests/test_jobs.py::TestRunLowStockAlertJob::test_ft17_stock_at_or_below_reorder_level_triggers_the_email_alert` —
+  added this pass, end-to-end: the same exact boundary case run through
+  the real scheduled job (`run_low_stock_alert_job`) produces a real
+  alert entry and sends a real email, not just a `True` property value.
+
+Both pass against the current codebase (confirmed: `pytest
+apps/inventory/tests/test_jobs.py apps/inventory/tests/test_inventory_module.py` —
+all green), and the manuscript's own Table B-14 independently records
+FT-17 as retested and passed on October 15–16, 2026.
 
 ## Reconciling 117 of 120
 
