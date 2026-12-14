@@ -242,6 +242,43 @@ def ensure_demo_users():
     return cashiers, commissary_user, commissary_branch
 
 
+def _create_inventory_with_opening_balance(branch, product, quantity_on_hand, reorder_threshold):
+    """Same job as a plain Inventory.objects.get_or_create(..., defaults=
+    {"quantity_on_hand": quantity_on_hand, ...}), plus one matching
+    InventoryTransaction logging that starting quantity as a manual
+    adjustment -- found missing during item #114's dashboard-vs-database
+    verification (2026-12-14): find_ledger_discrepancies() flagged every
+    single row this function creates, each off by exactly its own seeded
+    quantity_on_hand (400/200/5000, depending on caller below), because
+    the opening balance was written directly to Inventory.quantity_on_hand
+    with no corresponding ledger entry -- every OTHER write in this
+    script (sales via pos_services.complete_sale_payment, production via
+    production_services.record_production) already logs one correctly.
+    This was never a drift bug: the constant, uniform difference across
+    every row (confirmed by branch and by product) is exactly explained
+    by this one missing entry, not by any inconsistency in the real
+    transactional code. Logged as MANUAL_ADJUSTMENT, not
+    HISTORICAL_BACKFILL -- that type is reserved for reconstructing the
+    client's own real historical data (see apps.inventory.models'
+    MovementType comment and backfill_finished_goods_inventory.py);
+    this is fictional demo/sample starting stock, which MANUAL_ADJUSTMENT
+    already covers for "a quantity set with no external source"."""
+    inventory, created = Inventory.objects.get_or_create(
+        branch=branch,
+        product=product,
+        defaults={"quantity_on_hand": quantity_on_hand, "reorder_threshold": reorder_threshold},
+    )
+    if created:
+        InventoryTransaction.objects.create(
+            branch=branch,
+            product=product,
+            movement_type=InventoryTransaction.MovementType.MANUAL_ADJUSTMENT,
+            quantity_change=quantity_on_hand,
+            reason="Initial seeded stock (sample/demo data)",
+        )
+    return created
+
+
 def ensure_starting_inventory(cashiers, commissary_branch):
     """Generous starting stock so 90 days of simulated sales/production
     draw it down to a believable (not permanently-negative) level,
@@ -264,25 +301,19 @@ def ensure_starting_inventory(cashiers, commissary_branch):
     created_count = 0
     for branch in _native_branches():
         for product in finished_goods:
-            _, created = Inventory.objects.get_or_create(
-                branch=branch,
-                product=product,
-                defaults={"quantity_on_hand": 400, "reorder_threshold": FINISHED_GOOD_THRESHOLD},
+            created = _create_inventory_with_opening_balance(
+                branch, product, 400, FINISHED_GOOD_THRESHOLD
             )
             created_count += int(created)
 
     for product in finished_goods:
-        _, created = Inventory.objects.get_or_create(
-            branch=commissary_branch,
-            product=product,
-            defaults={"quantity_on_hand": 200, "reorder_threshold": FINISHED_GOOD_THRESHOLD},
+        created = _create_inventory_with_opening_balance(
+            commissary_branch, product, 200, FINISHED_GOOD_THRESHOLD
         )
         created_count += int(created)
     for product in materials:
-        _, created = Inventory.objects.get_or_create(
-            branch=commissary_branch,
-            product=product,
-            defaults={"quantity_on_hand": 5000, "reorder_threshold": MATERIAL_THRESHOLD},
+        created = _create_inventory_with_opening_balance(
+            commissary_branch, product, 5000, MATERIAL_THRESHOLD
         )
         created_count += int(created)
     print(f"  Created {created_count} new inventory rows (existing rows left untouched).")
