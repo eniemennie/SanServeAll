@@ -53,6 +53,40 @@ class TestRunLowStockAlertJob:
         assert "owner@example.com" in mailoutbox[0].to
         assert branch.name in mailoutbox[0].body
 
+    def test_ft17_stock_at_or_below_reorder_level_triggers_the_email_alert(
+        self, branch, mailoutbox
+    ):
+        """FT-17 (manuscript Appendix B, Table B-1 / Table B-14, item #106):
+        original test case set material stock equal to the reorder level and
+        expected an alert at or below that level; the October 2026 test run
+        found the alert only fired strictly below it, so a stock level
+        exactly at the threshold was silently missed. "Patch FT-17" (applied
+        October 16, 2026 per the manuscript's deployment narrative) is the
+        Inventory.is_low_stock boundary (quantity_on_hand <= reorder_threshold,
+        not <), already covered at the model level by
+        TestInventoryModelStatus.test_stock_at_or_below_threshold_is_low_stock.
+        This test closes the remaining gap: confirms the exact boundary case
+        also produces a real email alert through the actual scheduled job,
+        not just a True property value."""
+        config = SystemConfiguration.load()
+        config.admin_alert_email = "owner@example.com"
+        config.save()
+
+        material = Product.objects.create(
+            name="Coffee Beans", price="650.00", product_type=Product.ProductType.MATERIAL
+        )
+        Inventory.objects.create(
+            branch=branch, product=material, quantity_on_hand=10, reorder_threshold=10
+        )
+
+        alerts = run_low_stock_alert_job()
+        assert len(alerts) == 1
+        assert alerts[0]["low_count"] == 1
+        assert alerts[0]["critical_count"] == 0
+        assert len(mailoutbox) == 1
+        assert "owner@example.com" in mailoutbox[0].to
+        assert branch.name in mailoutbox[0].body
+
     def test_falls_back_to_mail_admins_when_no_alert_email_is_configured(
         self, branch, mailoutbox, settings
     ):
