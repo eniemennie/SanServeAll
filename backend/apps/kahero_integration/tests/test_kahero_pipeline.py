@@ -162,6 +162,26 @@ class TestIngestion:
         assert "not found in catalog" in batch.error_log[0]["message"]
         assert not SalesTransaction.objects.filter(branch=kahero_branch).exists()
 
+    def test_unreadable_transaction_date_is_rejected_not_defaulted_to_today(
+        self, kahero_branch, owner, product
+    ):
+        """Dean's Dec 12 compliance letter (item #98): an unreadable or
+        invalid transaction date must be rejected and reported, not
+        silently recorded under today's date. The parser only catches a
+        genuinely missing (NaN) date (parsers.py); a present-but-garbled
+        string like this one survives to _parse_transaction_date, which
+        is where this must be caught."""
+        csv_text = (
+            "transaction_date,product_name,quantity,unit_price\n"
+            "not-a-real-date,Spanish Latte,2,125.00\n"
+        )
+        batch = services.process_kahero_upload(kahero_branch, owner, _make_csv(csv_text))
+
+        assert batch.success_count == 0
+        assert batch.error_count == 1
+        assert "date" in batch.error_log[0]["message"].lower()
+        assert not SalesTransaction.objects.filter(branch=kahero_branch).exists()
+
     def test_kahero_ingestion_never_deducts_inventory(self, kahero_branch, owner, product):
         """The critical architectural rule: even though real SalesItems get
         created, this pipeline must NEVER trigger the real-time inventory
@@ -533,6 +553,27 @@ class TestReconcileBatch:
         assert result["file_unresolved_rows"] == 1
         assert result["matched_in_db"] == 0
         assert result["missing_from_db"] == 0
+
+    def test_unreadable_date_row_counts_as_unresolved_not_file_revenue(
+        self, kahero_branch, owner, product
+    ):
+        """Mirrors test_unresolved_rows_are_reported_separately_from_missing_rows,
+        but for an unreadable transaction_date instead of an unmatched
+        product. A row _ingest_rows rejects at import time must also be
+        treated as unresolved here, not counted toward file_revenue under
+        a key it was never assigned."""
+        csv_text = (
+            "transaction_date,product_name,quantity,unit_price\n"
+            "not-a-real-date,Spanish Latte,2,125.00\n"
+        )
+        batch = services.process_kahero_upload(kahero_branch, owner, _make_csv(csv_text))
+
+        result = services.reconcile_batch(batch)
+
+        assert result["file_unresolved_rows"] == 1
+        assert result["matched_in_db"] == 0
+        assert result["missing_from_db"] == 0
+        assert result["file_revenue"] == Decimal("0.00")
 
     def test_returns_none_when_the_original_file_is_gone(self, kahero_branch, owner, product):
         batch = services.process_kahero_upload(kahero_branch, owner, _make_csv(VALID_CSV))
