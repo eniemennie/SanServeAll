@@ -143,6 +143,33 @@ class TestUser:
         )
         assert bot.display_name == "Synthetic (forecast only)"
 
+    def test_is_alangilan_forecast_sample_account_true_only_for_that_username(self):
+        """Items #67/#68 (2026-12-14): confirms the classification used by
+        apps.analytics.services to exclude
+        scripts/seed_alangilan_forecast_sample.py's rows from every
+        report total, and that it is a DISTINCT identity from the
+        synthetic-backfill bot (see that script's own module docstring
+        for why they are kept separate)."""
+        role = Role.objects.create(name=Role.OWNER_ADMIN)
+        alangilan_bot = User.objects.create_user(
+            username="alangilan_forecast_sample_bot", role=role
+        )
+        synthetic_bot = User.objects.create_user(username="synthetic_backfill_bot", role=role)
+        other = User.objects.create_user(username="cashier1", role=role)
+        assert alangilan_bot.is_alangilan_forecast_sample_account is True
+        assert synthetic_bot.is_alangilan_forecast_sample_account is False
+        assert other.is_alangilan_forecast_sample_account is False
+        assert alangilan_bot.is_synthetic_backfill_account is False
+
+    def test_display_name_for_the_alangilan_forecast_sample_bot_is_a_short_marked_label(self):
+        role = Role.objects.create(name=Role.OWNER_ADMIN)
+        bot = User.objects.create_user(
+            username="alangilan_forecast_sample_bot",
+            role=role,
+            first_name="Alangilan Forecast Sample Bot (forecast-only, not a real staff account)",
+        )
+        assert bot.display_name == "Synthetic (forecast only)"
+
     def test_display_name_for_the_recent_gap_backfill_account_is_backfill(self):
         """Unlike the synthetic bot, this one is meant to surface inline
         in every report -- see scripts/backfill_recent_operations_gap.py

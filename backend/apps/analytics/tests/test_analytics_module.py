@@ -1293,6 +1293,33 @@ class TestSyntheticAndHistoricalImportRevenueHandling:
 
         assert services.get_total_units_sold(branch=branch) == 1
 
+    def test_sales_summary_excludes_the_alangilan_forecast_sample_bot(self, branch, cashier, latte):
+        """Items #67/#68 (2026-12-14): scripts/seed_alangilan_forecast_sample.py's
+        own dedicated identity needs the exact same unconditional
+        exclusion as SYNTHETIC_BACKFILL_BOT_USERNAME -- see
+        _exclude_forecast_bot_transactions' own docstring for why it is
+        a separate identity rather than reusing that one."""
+        role, _ = Role.objects.get_or_create(name=Role.OWNER_ADMIN)
+        alangilan_bot = User.objects.create_user(
+            username=User.ALANGILAN_FORECAST_SAMPLE_USERNAME, role=role, branch=None
+        )
+        _completed_sale(
+            branch, cashier, latte, quantity=1, unit_price="125.00", amount_tendered="125.00"
+        )
+        _completed_sale(
+            branch,
+            alangilan_bot,
+            latte,
+            quantity=1,
+            unit_price="125.00",
+            amount_tendered="125.00",
+        )
+
+        summary = services.get_sales_summary(branch=branch)
+        assert summary["total_revenue"] == pytest.approx(125.00)
+        assert summary["total_transactions"] == 1
+        assert summary["total_units_sold"] == 1
+
 
 class TestSalesSummaryWithToggles:
     """Dashboard Home batch: the three real Total Revenue toggles."""

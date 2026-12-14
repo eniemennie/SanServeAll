@@ -138,10 +138,25 @@ def _exclude_forecast_bot_transactions(qs, cashier_lookup="cashier__username"):
     historical sales and belong in every total exactly as a normal sale
     would (see User.is_historical_import_account's own docstring).
 
+    Also excludes User.ALANGILAN_FORECAST_SAMPLE_USERNAME (items #67/#68,
+    2026-12-14) -- a second, independent forecast-coverage-only bot (see
+    that constant's own comment on apps.accounts.models.User for why it
+    is a separate identity rather than reusing this one), but it needs
+    the exact same "never meant to be seen anywhere" treatment as the
+    forecast bot above, so it rides along in this same unconditional
+    exclusion rather than a parallel helper.
+
     `cashier_lookup` lets a caller starting from SalesItem reach through
     to its transaction's cashier (pass "transaction__cashier__username").
     """
-    return qs.exclude(**{cashier_lookup: User.SYNTHETIC_BACKFILL_BOT_USERNAME})
+    return qs.exclude(
+        **{
+            f"{cashier_lookup}__in": [
+                User.SYNTHETIC_BACKFILL_BOT_USERNAME,
+                User.ALANGILAN_FORECAST_SAMPLE_USERNAME,
+            ]
+        }
+    )
 
 
 def _exclude_demo_data_transactions(qs, cashier_lookup="cashier__username"):
@@ -184,14 +199,15 @@ def _exclude_synthetic_transactions(qs, cashier_lookup="cashier__username"):
 
 
 def _resolve_synthetic_cashier_ids():
-    """The forecast-bot and demo-data-generator user ids, resolved once per
-    call rather than joining to accounts_user by username -- see
+    """The forecast-bot(s) and demo-data-generator user ids, resolved once
+    per call rather than joining to accounts_user by username -- see
     _exclude_synthetic_transactions_by_cashier_id's own docstring for why
     and for the measured performance win."""
     return list(
         User.objects.filter(
             username__in=[
                 User.SYNTHETIC_BACKFILL_BOT_USERNAME,
+                User.ALANGILAN_FORECAST_SAMPLE_USERNAME,
                 User.DEMO_DATA_GENERATOR_USERNAME,
             ]
         ).values_list("id", flat=True)
