@@ -181,11 +181,34 @@ class User(AbstractUser):
     #   same period exists, not automatically scrubbed after a benchmark.
     #   Quietly labeled (see display_name below) so it's never mistaken
     #   for a real cashier or commissary staff entry.
+    # - ALANGILAN_FORECAST_SAMPLE_USERNAME: a sixth kind (items #67/#68,
+    #   approved 2026-12-14), deliberately a SEPARATE identity from
+    #   SYNTHETIC_BACKFILL_BOT_USERNAME even though both are "forecast-
+    #   coverage-only synthetic sales, never meant to be seen" -- kept
+    #   apart so the two scripts' pk-floor manifests and removal scripts
+    #   stay fully independent (same reasoning backfill_thin_forecast_
+    #   pairs.py's own docstring gives for why IT doesn't reuse
+    #   seed_sample_operations_data.py's logic). Alangilan is modeled as
+    #   KaHero-batch-import (see seed_sample_operations_data.py's own
+    #   comment) and its real historical backfill is aggregate branch
+    #   revenue only (apps.core.import_branch_sales_history), with no
+    #   per-product line items -- so Alangilan had zero products eligible
+    #   for Holt-Winters forecasting at all, which blocked item #67's
+    #   requirement for "representative high/moderate/low-volume
+    #   products across the three branches." scripts/
+    #   seed_alangilan_forecast_sample.py attributes a small, explicitly
+    #   synthetic per-product sales history for exactly three
+    #   representative products to this one dedicated identity. Excluded
+    #   from every report/dashboard total exactly like
+    #   SYNTHETIC_BACKFILL_BOT_USERNAME (see
+    #   apps.analytics.services._exclude_forecast_bot_transactions) --
+    #   these rows must never be mistaken for real Alangilan revenue.
     SYNTHETIC_BACKFILL_BOT_USERNAME = "synthetic_backfill_bot"
     HISTORICAL_IMPORT_USERNAME_PREFIX = "historical_import_"
     DEMO_DATA_GENERATOR_USERNAME = "demo_data_generator"
     STRESS_TEST_GENERATOR_USERNAME = "stress_test_generator"
     RECENT_GAP_BACKFILL_USERNAME = "recent_gap_backfill"
+    ALANGILAN_FORECAST_SAMPLE_USERNAME = "alangilan_forecast_sample_bot"
 
     role = models.ForeignKey(
         Role,
@@ -256,6 +279,14 @@ class User(AbstractUser):
         return self.username == self.RECENT_GAP_BACKFILL_USERNAME
 
     @property
+    def is_alangilan_forecast_sample_account(self) -> bool:
+        """True only for the single dedicated identity
+        scripts/seed_alangilan_forecast_sample.py attributes its
+        synthetic, forecast-coverage-only Alangilan sales to. See the
+        ALANGILAN_FORECAST_SAMPLE_USERNAME comment above."""
+        return self.username == self.ALANGILAN_FORECAST_SAMPLE_USERNAME
+
+    @property
     def display_name(self) -> str:
         """A report should never show a bare login-style username as if
         it were a cashier's name. Real users: unchanged (full name, or
@@ -274,7 +305,10 @@ class User(AbstractUser):
         The recent-gap-backfill account: a plain "Backfill" label --
         like the demo-data account, this one IS meant to surface
         everywhere (it counts in every report total), so it needs a
-        short, natural-reading inline label too, not a disclaimer."""
+        short, natural-reading inline label too, not a disclaimer. The
+        Alangilan-forecast-sample account: the same "Synthetic (forecast
+        only)" label as the synthetic bot -- same kind of fallback, same
+        reason it should never be mistaken for a real cashier."""
         if self.is_historical_import_account:
             return "Imported"
         if self.is_demo_data_account:
@@ -282,6 +316,8 @@ class User(AbstractUser):
         if self.is_recent_gap_backfill_account:
             return "Backfill"
         if self.is_synthetic_backfill_account:
+            return "Synthetic (forecast only)"
+        if self.is_alangilan_forecast_sample_account:
             return "Synthetic (forecast only)"
         if self.is_stress_test_account:
             return "Stress Test (local only)"
