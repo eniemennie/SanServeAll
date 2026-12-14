@@ -38,9 +38,18 @@ def _resolve_product(product_name):
 def _parse_transaction_date(raw_value):
     """KaHero exports may give a real datetime (from Excel) or a string
     (from CSV) -- normalize both to a timezone-aware datetime, since
-    Django's USE_TZ=True setting expects one. Falls back to "now" only as
-    a last resort, since a missing/unparseable date shouldn't block
-    ingestion of an otherwise-valid row entirely."""
+    Django's USE_TZ=True setting expects one.
+
+    Returns None when `raw_value` cannot be parsed at all (unreadable or
+    missing). An earlier version of this function fell back to
+    timezone.now() in that case, on the reasoning that a bad date
+    shouldn't block an otherwise-valid row -- but that silently recorded
+    the sale under today's date instead, with nothing in the batch's
+    error_log to show it happened, and (per item #126) the forecasting
+    pipeline applies no filter that would catch it there either. A
+    missing/unreadable date is treated the same way an unmatched product
+    or an invalid price already is: the row is rejected and reported,
+    not silently guessed at. Callers must check for None."""
     if hasattr(raw_value, "to_pydatetime"):  # pandas Timestamp
         naive = raw_value.to_pydatetime()
     else:
@@ -51,7 +60,7 @@ def _parse_transaction_date(raw_value):
             # a time component before it's usable here.
             parsed_date = parse_date(str(raw_value))
             if parsed_date is None:
-                return timezone.now()
+                return None
             naive = datetime.combine(parsed_date, datetime.min.time())
 
     if timezone.is_aware(naive):
@@ -184,6 +193,19 @@ def _ingest_rows(batch, rows):
                 continue
 
             transaction_date = _parse_transaction_date(row["transaction_date"])
+            if transaction_date is None:
+                errors.append(
+                    {
+                        "row": None,
+                        "message": (
+                            f"Unreadable or missing transaction date for "
+                            f"'{row['product_name']}' ({row['transaction_date']!r}) -- "
+                            "row skipped."
+                        ),
+                    }
+                )
+                continue
+
             import_key = _build_import_key(product, transaction_date, row["quantity"], unit_price)
 
             if SalesTransaction.objects.filter(
@@ -337,6 +359,14 @@ def reconcile_batch(batch):
             continue
 
         transaction_date = _parse_transaction_date(row["transaction_date"])
+        if transaction_date is None:
+            # Same rejection _ingest_rows applies -- a row with an
+            # unreadable date was never actually imported, so it
+            # shouldn't count toward file_revenue or be looked up by a
+            # key it was never assigned.
+            unresolved_rows += 1
+            continue
+
         import_key = _build_import_key(product, transaction_date, row["quantity"], unit_price)
         row_revenue = unit_price * row["quantity"]
         file_revenue += row_revenue
