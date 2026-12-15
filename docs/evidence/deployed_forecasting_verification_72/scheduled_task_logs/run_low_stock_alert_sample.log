@@ -1,0 +1,78 @@
+NOTE: this is a 6-day tail sample (2026-12-09 through 2026-12-14), not the
+full history captured for the forecast and risk-classification jobs.
+
+2026-12-09 22:00:15 -- Started task
+
+
+NumExpr defaulting to 4 threads.
+/home/SanServeAll/.local/lib/python3.13/site-packages/pandas/core/computation/expressions.py:23: UserWarning: Pandas requires version '2.10.2' or newer of 'numexpr' (version '2.10.1' currently installed).
+  from pandas.core.computation.check import NUMEXPR_INSTALLED
+Low-stock alert job: sent alert for 3 branch(es).
+Low-stock alert job completed: 3 branch(es) alerted.
+
+2026-12-09 22:00:37 -- Completed task, took 22.52 seconds, return code was 0.
+
+
+
+2026-12-10 22:00:12 -- Started task
+
+
+NumExpr defaulting to 4 threads.
+/home/SanServeAll/.local/lib/python3.13/site-packages/pandas/core/computation/expressions.py:23: UserWarning: Pandas requires version '2.10.2' or newer of 'numexpr' (version '2.10.1' currently installed).
+  from pandas.core.computation.check import NUMEXPR_INSTALLED
+Low-stock alert job: sent alert for 3 branch(es).
+Low-stock alert job completed: 3 branch(es) alerted.
+
+2026-12-10 22:00:44 -- Completed task, took 31.66 seconds, return code was 0.
+
+
+
+2026-12-11 22:00:16 -- Started task
+
+
+NumExpr defaulting to 4 threads.
+/home/SanServeAll/.local/lib/python3.13/site-packages/pandas/core/computation/expressions.py:23: UserWarning: Pandas requires version '2.10.2' or newer of 'numexpr' (version '2.10.1' currently installed).
+  from pandas.core.computation.check import NUMEXPR_INSTALLED
+Low-stock alert job: sent alert for 3 branch(es).
+Low-stock alert job completed: 3 branch(es) alerted.
+
+2026-12-11 22:00:41 -- Completed task, took 24.94 seconds, return code was 0.
+
+
+
+2026-12-12 22:00:15 -- Started task
+
+
+NumExpr defaulting to 4 threads.
+/home/SanServeAll/.local/lib/python3.13/site-packages/pandas/core/computation/expressions.py:23: UserWarning: Pandas requires version '2.10.2' or newer of 'numexpr' (version '2.10.1' currently installed).
+  from pandas.core.computation.check import NUMEXPR_INSTALLED
+Low-stock alert job: sent alert for 3 branch(es).
+Low-stock alert job completed: 3 branch(es) alerted.
+
+2026-12-12 22:00:37 -- Completed task, took 21.82 seconds, return code was 0.
+
+
+
+2026-12-13 22:00:15 -- Started task
+
+
+NumExpr defaulting to 4 threads.
+/home/SanServeAll/.local/lib/python3.13/site-packages/pandas/core/computation/expressions.py:23: UserWarning: Pandas requires version '2.10.2' or newer of 'numexpr' (version '2.10.1' currently installed).
+  from pandas.core.computation.check import NUMEXPR_INSTALLED
+Low-stock alert job: sent alert for 3 branch(es).
+Low-stock alert job completed: 3 branch(es) alerted.
+
+2026-12-13 22:00:41 -- Completed task, took 26.38 seconds, return code was 0.
+
+
+
+2026-12-14 22:00:15 -- Started task
+
+
+NumExpr defaulting to 4 threads.
+/home/SanServeAll/.local/lib/python3.13/site-packages/pandas/core/computation/expressions.py:23: UserWarning: Pandas requires version '2.10.2' or newer of 'numexpr' (version '2.10.1' currently installed).
+  from pandas.core.computation.check import NUMEXPR_INSTALLED
+Low-stock alert job: sent alert for 3 branch(es).
+Low-stock alert job completed: 3 branch(es) alerted.
+
+2026-12-14 22:00:43 -- Completed task, took 27.38 seconds, return code was 0.
