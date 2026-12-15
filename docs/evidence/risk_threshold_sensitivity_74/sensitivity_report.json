@@ -1,0 +1,209 @@
+{
+  "scope": "Sensitivity analysis only -- NOT a validation of any threshold pair as correct. See this command's module docstring and the item #74 evidence doc for why: no real client purchasing/restocking cadence data exists in this system to validate against.",
+  "inventory_rows_evaluated": 683,
+  "high_thresholds_tested": [
+    1,
+    2,
+    3,
+    5,
+    7
+  ],
+  "medium_thresholds_tested": [
+    7,
+    10,
+    14,
+    21
+  ],
+  "grid": [
+    {
+      "high_threshold": 1,
+      "medium_threshold": 7,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 1,
+      "medium_threshold": 10,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 1,
+      "medium_threshold": 14,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 1,
+      "medium_threshold": 21,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 2,
+      "medium_threshold": 7,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 2,
+      "medium_threshold": 10,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 2,
+      "medium_threshold": 14,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 2,
+      "medium_threshold": 21,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 3,
+      "medium_threshold": 7,
+      "counts": {
+        "HIGH": 1,
+        "MEDIUM": 1,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 3,
+      "medium_threshold": 10,
+      "counts": {
+        "HIGH": 1,
+        "MEDIUM": 1,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 3,
+      "medium_threshold": 14,
+      "counts": {
+        "HIGH": 1,
+        "MEDIUM": 1,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 3,
+      "medium_threshold": 21,
+      "counts": {
+        "HIGH": 1,
+        "MEDIUM": 1,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 5,
+      "medium_threshold": 7,
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 0,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 5,
+      "medium_threshold": 10,
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 0,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 5,
+      "medium_threshold": 14,
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 0,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 5,
+      "medium_threshold": 21,
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 0,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 7,
+      "medium_threshold": 10,
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 0,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 7,
+      "medium_threshold": 14,
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 0,
+        "LOW": 681
+      },
+      "total": 683
+    },
+    {
+      "high_threshold": 7,
+      "medium_threshold": 21,
+      "counts": {
+        "HIGH": 2,
+        "MEDIUM": 0,
+        "LOW": 681
+      },
+      "total": 683
+    }
+  ]
+}
