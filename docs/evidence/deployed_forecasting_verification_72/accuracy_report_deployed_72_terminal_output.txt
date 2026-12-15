@@ -1,0 +1,957 @@
+(sanserveall-venv) 13:54 ~/SanServeAll/backend (staging)$ python manage.py generate_accuracy_report -
+-settings=config.settings.production --holdout-days 7 --output accuracy_report_deployed_72.json
+Running accuracy report (as of today, holdout=7 days) ...
+
+Accuracy report complete.
+  Holdout window:    2026-12-08 to 2026-12-14 (7 days)
+  Evaluated:         58
+  Skipped (no hist): 884
+  Avg MAE:           0.33
+  Avg NMAE:          2.0091
+
+  Branch               Product                             MAE     NMAE
+  Alangilan            1st class Pacific                    --       --
+  Alangilan            8x8x2 blue box                       --       --
+  Alangilan            9" cake board                        --       --
+  Alangilan            9x9x4 blue box                       --       --
+  Alangilan            All purpose cream                    --       --
+  Alangilan            All purpose flour                    --       --
+  Alangilan            Almond (7in Square)                  --       --
+  Alangilan            Almond (8in Round)                   --       --
+  Alangilan            Almond (Mini)                        --       --
+  Alangilan            Almond (Solo)                        --       --
+  Alangilan            Almond milk                          --       --
+  Alangilan            Aluminum foil Mighty Wrap            --       --
+  Alangilan            Americano                          1.06   3.7161
+  Alangilan            Americano (Hot)                      --       --
+  Alangilan            Americano (Iced)                     --       --
+  Alangilan            Arla whipping cream                  --       --
+  Alangilan            Atchara                              --       --
+  Alangilan            Baking powder                        --       --
+  Alangilan            Baking soda                          --       --
+  Alangilan            Banana (lakatan)                     --       --
+  Alangilan            Banana Bread                       0.09       --
+  Alangilan            Banana bread loaf box                --       --
+  Alangilan            Banoffee pie box 9x9x3               --       --
+  Alangilan            Bay leaf                             --       --
+  Alangilan            Beef cubes                           --       --
+  Alangilan            Beryl's chip                         --       --
+  Alangilan            Big jar                              --       --
+  Alangilan            Biscoff Banoffee Pie                 --       --
+  Alangilan            Biscoff Latte                        --       --
+  Alangilan            Biscoff Sea Salt Latte               --       --
+  Alangilan            Biscoff original biscuit             --       --
+  Alangilan            Biscoff smooth spread                --       --
+  Alangilan            Biscoff toppings                     --       --
+  Alangilan            Broas (Jar)                          --       --
+  Alangilan            Brown sugar                          --       --
+  Alangilan            Brownie box (9-slot)                 --       --
+  Alangilan            Brownies                             --       --
+  Alangilan            Butter Toast (Jar)                   --       --
+  Alangilan            Butter Toast and Broas (Jar)         --       --
+  Alangilan            Butter compound                      --       --
+  Alangilan            Button mushroom                      --       --
+  Alangilan            CDO bacon                            --       --
+  Alangilan            Cafe Latte                         0.45       --
+  Alangilan            Cafe Latte (Hot)                     --       --
+  Alangilan            Cafe Latte (Iced)                    --       --
+  Alangilan            Cake box 10x10x5 (plain)             --       --
+  Alangilan            Cake flour                           --       --
+  Alangilan            Cake ribbon                          --       --
+  Alangilan            Cappuccino                           --       --
+  Alangilan            Caramel Frappe                       --       --
+  Alangilan            Caramel Macchiato                    --       --
+  Alangilan            Caramel Macchiato Frappe           0.17       --
+  Alangilan            Caramel Machiatto (Hot)              --       --
+  Alangilan            Caramel Machiatto (Iced)             --       --
+  Alangilan            Caramel Machiatto Frappe             --       --
+  Alangilan            Caramel bites pouch (200 g)          --       --
+  Alangilan            Caramel bites pouch (400 g)          --       --
+  Alangilan            Caramel sauce                        --       --
+  Alangilan            Caramel syrup                        --       --
+  Alangilan            Carbonara                            --       --
+  Alangilan            Carnation Condensada                 --       --
+  Alangilan            Cashew                               --       --
+  Alangilan            Cheese                               --       --
+  Alangilan            Cheese powder                        --       --
+  Alangilan            Cheeserolls (Box of 6)               --       --
+  Alangilan            Cheeserolls (Piece)                0.39   1.3569
+  Alangilan            Cheeserolls box (6 pcs)              --       --
+  Alangilan            Chicken Pesto                        --       --
+  Alangilan            Chicken Pesto Pasta                0.03       --
+  Alangilan            Chicken breast                       --       --
+  Alangilan            Chicken cubes                        --       --
+  Alangilan            Choco Hazelnut (7in Square)          --       --
+  Alangilan            Choco Hazelnut (8in Round)           --       --
+  Alangilan            Choco Hazelnut (Mini)                --       --
+  Alangilan            Choco Hazelnut (Solo)                --       --
+  Alangilan            Chocolate Cake Slice                 --       --
+  Alangilan            Chocolate Frappe                     --       --
+  Alangilan            Chocolate Ice Shaken                 --       --
+  Alangilan            Chocolate sauce                      --       --
+  Alangilan            Chunky tomato with basil             --       --
+  Alangilan            Cilantro                             --       --
+  Alangilan            Cinnamon powder                      --       --
+  Alangilan            Clam shell                           --       --
+  Alangilan            Clara Ole cheesy pesto               --       --
+  Alangilan            Classic Cashew (7in Square)          --       --
+  Alangilan            Classic Cashew (8in Round)           --       --
+  Alangilan            Classic Cashew (Mini)                --       --
+  Alangilan            Classic Cashew (Solo)                --       --
+  Alangilan            Classic Ensaymada (Box of 4)         --       --
+  Alangilan            Classic Ensaymada (Piece)          0.36   1.2739
+  Alangilan            Classic Sans Rival (slice)          0.6       --
+  Alangilan            Classic Tiramisu                     --       --
+  Alangilan            Cocoa powder (for baking)            --       --
+  Alangilan            Cocoa powder (for drinks)            --       --
+  Alangilan            Coffee beans                         --       --
+  Alangilan            Compound dark chocolate              --       --
+  Alangilan            Condensed milk                       --       --
+  Alangilan            Container                            --       --
+  Alangilan            Cookie pouch (kraft, zip)            --       --
+  Alangilan            Cookies & Cream Frappe               --       --
+  Alangilan            Corn syrup                           --       --
+  Alangilan            Cornstarch                           --       --
+  Alangilan            Cream cheese                         --       --
+  Alangilan            Cream of corn                        --       --
+  Alangilan            Cream of tartar                      --       --
+  Alangilan            Creamy Leche Flan (Family Flan)       --       --
+  Alangilan            Creamy Leche Flan (Tub)              --       --
+  Alangilan            Creamy Truffle Pasta                 --       --
+  Alangilan            Crinkle cut fries                    --       --
+  Alangilan            Criss cut fries                      --       --
+  Alangilan            Crushed Biscoff                      --       --
+  Alangilan            Crushed graham                       --       --
+  Alangilan            Cupcake/brownie box (4-slot)         --       --
+  Alangilan            DM tomato paste                      --       --
+  Alangilan            Da Vinci white choco sauce           --       --
+  Alangilan            Dark Cookies & Cream (Non-Coffee)       --       --
+  Alangilan            Dark Cookies & Cream Frappe          --       --
+  Alangilan            Dark choco chips                     --       --
+  Alangilan            Dark chocolate bar                   --       --
+  Alangilan            Diced cashew                         --       --
+  Alangilan            Disposable pie tin 8"                --       --
+  Alangilan            Doreen condensed                     --       --
+  Alangilan            Double Dutch Frappe                  --       --
+  Alangilan            Double ecobag take-out               --       --
+  Alangilan            Dried basil                          --       --
+  Alangilan            Dried parsley                        --       --
+  Alangilan            Eden original                        --       --
+  Alangilan            Egg                                  --       --
+  Alangilan            Egg small                            --       --
+  Alangilan            Emborg                               --       --
+  Alangilan            Ensaymada                            --       --
+  Alangilan            Evaporated milk                      --       --
+  Alangilan            Everwhip                             --       --
+  Alangilan            Family flan llanera container        --       --
+  Alangilan            Flan tub container                   --       --
+  Alangilan            Flavocol Ube                         --       --
+  Alangilan            Foil for cake board                  --       --
+  Alangilan            Food Crafters bacon                  --       --
+  Alangilan            Frappease powder                     --       --
+  Alangilan            Fresh milk                           --       --
+  Alangilan            Fresh tomato                         --       --
+  Alangilan            Frozen shrimp Vannamei prawn P&D       --       --
+  Alangilan            GC chili flakes                      --       --
+  Alangilan            Garlic                               --       --
+  Alangilan            Gelatin powder                       --       --
+  Alangilan            Grated Mozzarella                    --       --
+  Alangilan            Ground beef                          --       --
+  Alangilan            Hazelnuts                            --       --
+  Alangilan            Honey                                --       --
+  Alangilan            Hot Chocolate                        --       --
+  Alangilan            House Blend Iced Tea                 --       --
+  Alangilan            Ice                                  --       --
+  Alangilan            Ideal Gourmet lasagna                --       --
+  Alangilan            Instant coffee                       --       --
+  Alangilan            Instant oats                         --       --
+  Alangilan            Iodized salt                         --       --
+  Alangilan            Java Chip                            --       --
+  Alangilan            Java Chip Frappe                     --       --
+  Alangilan            Kalamansi                            --       --
+  Alangilan            Kraft paper bag (medium)             --       --
+  Alangilan            Kraft rectangle sushi container       --       --
+  Alangilan            Ladyfinger biscuits                  --       --
+  Alangilan            Lasagna                            0.23       --
+  Alangilan            Latte                                --       --
+  Alangilan            Lemon                                --       --
+  Alangilan            Lengua de Gato (Small Jar)           --       --
+  Alangilan            Linguine                             --       --
+  Alangilan            Lipton Yellow Label                  --       --
+  Alangilan            Lipton green tea                     --       --
+  Alangilan            Little Candy cling wrap 18           --       --
+  Alangilan            Longanisa                            --       --
+  Alangilan            Lotus spread                         --       --
+  Alangilan            Magnolia Quickmelt                   --       --
+  Alangilan            Mascarpone cheese                    --       --
+  Alangilan            Matcha (culinary grade)              --       --
+  Alangilan            Matcha Frappe                        --       --
+  Alangilan            Matcha Latte                       0.03       --
+  Alangilan            Matcha Latte (Hot)                   --       --
+  Alangilan            Matcha Latte (Iced)                  --       --
+  Alangilan            Matcha Pistachio (7in Square)        --       --
+  Alangilan            Matcha Pistachio (8in Round)         --       --
+  Alangilan            Matcha Pistachio (Mini)              --       --
+  Alangilan            Matcha Pistachio (Solo)              --       --
+  Alangilan            Matcha Sea Salt Latte                --       --
+  Alangilan            Matcha powder                        --       --
+  Alangilan            Mayonnaise                           --       --
+  Alangilan            Milk Boy                             --       --
+  Alangilan            Mini cake box 5x5x3                  --       --
+  Alangilan            Mini elbow macaroni                  --       --
+  Alangilan            Mixed (Cheeserolls & Ensaymada) (Box)       --       --
+  Alangilan            Mixed Box (3 Cheeserolls + 2 Ensaymada)       --       --
+  Alangilan            Mixed Nuts (200 g)                   --       --
+  Alangilan            Mixed Nuts (200g)                    --       --
+  Alangilan            Mocha Frappe                         --       --
+  Alangilan            Mocha Latte                         0.2   1.4237
+  Alangilan            Mocha Latte (Hot)                    --       --
+  Alangilan            Mocha Latte (Iced)                   --       --
+  Alangilan            Mocha Walnut (7in Square)            --       --
+  Alangilan            Mocha Walnut (8in Round)             --       --
+  Alangilan            Mocha Walnut (Mini)                  --       --
+  Alangilan            Mocha Walnut (Solo)                  --       --
+  Alangilan            Mozza and cheddar mix                --       --
+  Alangilan            Mozzarella cheese                    --       --
+  Alangilan            Nestle Coffeemate sachet             --       --
+  Alangilan            Oatside milk                         --       --
+  Alangilan            Oil                                  --       --
+  Alangilan            Onion                                --       --
+  Alangilan            Oregano powder                       --       --
+  Alangilan            Oreo crumbs                          --       --
+  Alangilan            Original Caramel Bites               --       --
+  Alangilan            Original Caramel Bites (Big 400 g)       --       --
+  Alangilan            Original Caramel Bites (Big 400g)       --       --
+  Alangilan            Original Caramel Bites (Small 200 g)     0.31   1.0989
+  Alangilan            Original Caramel Bites (Small 200g)       --       --
+  Alangilan            Packaging cold (PP+dome lid+straw+ecobag)       --       --
+  Alangilan            Packaging cold (PP+flat lid+straw+ecobag)       --       --
+  Alangilan            Packaging cold (hard cups+dome lid+straw+ecobag)       --       --
+  Alangilan            Packaging cold (hard cups+flat lid+straw+ecobag)       --       --
+  Alangilan            Packaging hot (blue cup+lid+ecobag)       --       --
+  Alangilan            Packaging hot (white cup+lid+ecobag)       --       --
+  Alangilan            Packing tape                         --       --
+  Alangilan            Paper bag (small)                    --       --
+  Alangilan            Parmesan cheese                      --       --
+  Alangilan            Peanut butter                        --       --
+  Alangilan            Peotraco powdered sugar              --       --
+  Alangilan            Pepper                               --       --
+  Alangilan            Pesto sauce                          --       --
+  Alangilan            Pistachio                            --       --
+  Alangilan            Pistachio (7in Square)               --       --
+  Alangilan            Pistachio (8in Round)                --       --
+  Alangilan            Pistachio (Mini)                     --       --
+  Alangilan            Pistachio (Solo)                     --       --
+  Alangilan            Pistachio Tiramisu                   --       --
+  Alangilan            Plastic fork/spoon                   --       --
+  Alangilan            Porkchop                             --       --
+  Alangilan            Powdered sugar                       --       --
+  Alangilan            Product sticker label                --       --
+  Alangilan            RM cake board 4"                     --       --
+  Alangilan            Revel Bar                            --       --
+  Alangilan            Rice                                 --       --
+  Alangilan            Rock salt                            --       --
+  Alangilan            Royal penne                          --       --
+  Alangilan            Rum                                  --       --
+  Alangilan            Salted Caramel Bites                 --       --
+  Alangilan            Salted Caramel Bites (Big 400 g)       --       --
+  Alangilan            Salted Caramel Bites (Big 400g)       --       --
+  Alangilan            Salted Caramel Bites (Small 200 g)       --       --
+  Alangilan            Salted Caramel Bites (Small 200g)       --       --
+  Alangilan            Salted Caramel Frappe                --       --
+  Alangilan            Salted Caramel Macchiato             --       --
+  Alangilan            Salted Caramel Machiatto (Hot)       --       --
+  Alangilan            Salted Caramel Machiatto (Iced)       --       --
+  Alangilan            Salted Caramel Machiatto Frappe       --       --
+  Alangilan            Salted caramel sauce                 --       --
+  Alangilan            Sans Rival Breakfast Plate           --       --
+  Alangilan            Sans Rival Slice                     --       --
+  Alangilan            Sausage                              --       --
+  Alangilan            Sea Salt Latte                       --       --
+  Alangilan            Seasalt Latte                        --       --
+  Alangilan            Selecta fortified milk               --       --
+  Alangilan            Shiitake mushroom (frozen slices)       --       --
+  Alangilan            Shrimp Marinara                      --       --
+  Alangilan            Sili                                 --       --
+  Alangilan            Silvanas (Box of 10)                 --       --
+  Alangilan            Silvanas (Box of 20)                 --       --
+  Alangilan            Silvanas individual wrapper (glassine)       --       --
+  Alangilan            Silvanas – Almond (Per Piece)        --       --
+  Alangilan            Silvanas – Cashew (Per Piece)      0.16       --
+  Alangilan            Silvanas – Choco Hazelnut (Per Piece)       --       --
+  Alangilan            Silvanas – Classic Cashew (Per Piece)       --       --
+  Alangilan            Silvanas – Matcha Pistachio (Per Piece)       --       --
+  Alangilan            Silvanas – Pistachio (Per Piece)       --       --
+  Alangilan            Silvanas – Walnut (Per Piece)        --       --
+  Alangilan            Sliced almonds                       --       --
+  Alangilan            Small jar                            --       --
+  Alangilan            Solo/silvanas box                    --       --
+  Alangilan            Spanish Latte                      0.76       --
+  Alangilan            Spanish Latte (Hot)                  --       --
+  Alangilan            Spanish Latte (Iced)                 --       --
+  Alangilan            Spanish Sea Salt Latte               --       --
+  Alangilan            Sprinkles                            --       --
+  Alangilan            Square cake board                    --       --
+  Alangilan            Strawberry Cream Frappe              --       --
+  Alangilan            Strawberry Ice Shaken                --       --
+  Alangilan            Strawberry Matcha                    --       --
+  Alangilan            Strawberry sauce                     --       --
+  Alangilan            Strawberry syrup                     --       --
+  Alangilan            Summit mineral water                 --       --
+  Alangilan            Table napkins (pack of 100)          --       --
+  Alangilan            Tapa                                 --       --
+  Alangilan            Tea Cookies (Big)                    --       --
+  Alangilan            Tea Cookies (Small)                  --       --
+  Alangilan            Thyme                                --       --
+  Alangilan            Tiramisu cup 8 oz with lid           --       --
+  Alangilan            Tocino                               --       --
+  Alangilan            Tortilla wrap                        --       --
+  Alangilan            Truffle oil                          --       --
+  Alangilan            Truffle paste                        --       --
+  Alangilan            Tulip muffin liner                   --       --
+  Alangilan            Ube Ice Shaken                       --       --
+  Alangilan            Ube halaya                           --       --
+  Alangilan            Unsalted butter                      --       --
+  Alangilan            Vanilla extract                      --       --
+  Alangilan            Vanilla syrup                        --       --
+  Alangilan            Walnuts                              --       --
+  Alangilan            Washed sugar                         --       --
+  Alangilan            Whipping cream                       --       --
+  Alangilan            White choco chips                    --       --
+  Alangilan            White chocolate sauce                --       --
+  Alangilan            White pepper                         --       --
+  Alangilan            White sugar                          --       --
+  Alangilan            Whole almonds                        --       --
+  Alangilan            Whole wheat flour                    --       --
+  Alangilan            Yeast                                --       --
+  Batangas City        1st class Pacific                    --       --
+  Batangas City        8x8x2 blue box                       --       --
+  Batangas City        9" cake board                        --       --
+  Batangas City        9x9x4 blue box                       --       --
+  Batangas City        All purpose cream                    --       --
+  Batangas City        All purpose flour                    --       --
+  Batangas City        Almond (7in Square)                0.31       --
+  Batangas City        Almond (8in Round)                   --       --
+  Batangas City        Almond (Mini)                      0.04       --
+  Batangas City        Almond (Solo)                      0.43       --
+  Batangas City        Almond milk                          --       --
+  Batangas City        Aluminum foil Mighty Wrap            --       --
+  Batangas City        Americano                          0.32       --
+  Batangas City        Americano (Hot)                    0.12       --
+  Batangas City        Americano (Iced)                     --       --
+  Batangas City        Arla whipping cream                  --       --
+  Batangas City        Atchara                              --       --
+  Batangas City        Baking powder                        --       --
+  Batangas City        Baking soda                          --       --
+  Batangas City        Banana (lakatan)                     --       --
+  Batangas City        Banana Bread                       0.64   2.2558
+  Batangas City        Banana bread loaf box                --       --
+  Batangas City        Banoffee pie box 9x9x3               --       --
+  Batangas City        Bay leaf                             --       --
+  Batangas City        Beef cubes                           --       --
+  Batangas City        Beryl's chip                         --       --
+  Batangas City        Big jar                              --       --
+  Batangas City        Biscoff Banoffee Pie                 --       --
+  Batangas City        Biscoff Latte                      0.11       --
+  Batangas City        Biscoff Sea Salt Latte               --       --
+  Batangas City        Biscoff original biscuit             --       --
+  Batangas City        Biscoff smooth spread                --       --
+  Batangas City        Biscoff toppings                     --       --
+  Batangas City        Broas (Jar)                        0.03       --
+  Batangas City        Brown sugar                          --       --
+  Batangas City        Brownie box (9-slot)                 --       --
+  Batangas City        Brownies                            0.7   2.4385
+  Batangas City        Butter Toast (Jar)                 0.11       --
+  Batangas City        Butter Toast and Broas (Jar)         --       --
+  Batangas City        Butter compound                      --       --
+  Batangas City        Button mushroom                      --       --
+  Batangas City        CDO bacon                            --       --
+  Batangas City        Cafe Latte                         0.84       --
+  Batangas City        Cafe Latte (Hot)                     --       --
+  Batangas City        Cafe Latte (Iced)                  0.03       --
+  Batangas City        Cake box 10x10x5 (plain)             --       --
+  Batangas City        Cake flour                           --       --
+  Batangas City        Cake ribbon                          --       --
+  Batangas City        Cappuccino                           --       --
+  Batangas City        Caramel Frappe                       --       --
+  Batangas City        Caramel Macchiato                    --       --
+  Batangas City        Caramel Macchiato Frappe             --       --
+  Batangas City        Caramel Machiatto (Hot)              --       --
+  Batangas City        Caramel Machiatto (Iced)             --       --
+  Batangas City        Caramel Machiatto Frappe             --       --
+  Batangas City        Caramel bites pouch (200 g)          --       --
+  Batangas City        Caramel bites pouch (400 g)          --       --
+  Batangas City        Caramel sauce                        --       --
+  Batangas City        Caramel syrup                        --       --
+  Batangas City        Carbonara                          0.32       --
+  Batangas City        Carnation Condensada                 --       --
+  Batangas City        Cashew                               --       --
+  Batangas City        Cheese                               --       --
+  Batangas City        Cheese powder                        --       --
+  Batangas City        Cheeserolls (Box of 6)             0.05       --
+  Batangas City        Cheeserolls (Piece)                 0.2   1.4065
+  Batangas City        Cheeserolls box (6 pcs)              --       --
+  Batangas City        Chicken Pesto                        --       --
+  Batangas City        Chicken Pesto Pasta                  --       --
+  Batangas City        Chicken breast                       --       --
+  Batangas City        Chicken cubes                        --       --
+  Batangas City        Choco Hazelnut (7in Square)        0.04       --
+  Batangas City        Choco Hazelnut (8in Round)         0.37   1.3005
+  Batangas City        Choco Hazelnut (Mini)                --       --
+  Batangas City        Choco Hazelnut (Solo)                --       --
+  Batangas City        Chocolate Cake Slice                 --       --
+  Batangas City        Chocolate Frappe                     --       --
+  Batangas City        Chocolate Ice Shaken                 --       --
+  Batangas City        Chocolate sauce                      --       --
+  Batangas City        Chunky tomato with basil             --       --
+  Batangas City        Cilantro                             --       --
+  Batangas City        Cinnamon powder                      --       --
+  Batangas City        Clam shell                           --       --
+  Batangas City        Clara Ole cheesy pesto               --       --
+  Batangas City        Classic Cashew (7in Square)          --       --
+  Batangas City        Classic Cashew (8in Round)           --       --
+  Batangas City        Classic Cashew (Mini)                --       --
+  Batangas City        Classic Cashew (Solo)                --       --
+  Batangas City        Classic Ensaymada (Box of 4)         --       --
+  Batangas City        Classic Ensaymada (Piece)          0.27       --
+  Batangas City        Classic Sans Rival (slice)           --       --
+  Batangas City        Classic Tiramisu                     --       --
+  Batangas City        Cocoa powder (for baking)            --       --
+  Batangas City        Cocoa powder (for drinks)            --       --
+  Batangas City        Coffee beans                         --       --
+  Batangas City        Compound dark chocolate              --       --
+  Batangas City        Condensed milk                       --       --
+  Batangas City        Container                            --       --
+  Batangas City        Cookie pouch (kraft, zip)            --       --
+  Batangas City        Cookies & Cream Frappe               --       --
+  Batangas City        Corn syrup                           --       --
+  Batangas City        Cornstarch                           --       --
+  Batangas City        Cream cheese                         --       --
+  Batangas City        Cream of corn                        --       --
+  Batangas City        Cream of tartar                      --       --
+  Batangas City        Creamy Leche Flan (Family Flan)       --       --
+  Batangas City        Creamy Leche Flan (Tub)            0.21       --
+  Batangas City        Creamy Truffle Pasta               0.04       --
+  Batangas City        Crinkle cut fries                    --       --
+  Batangas City        Criss cut fries                      --       --
+  Batangas City        Crushed Biscoff                      --       --
+  Batangas City        Crushed graham                       --       --
+  Batangas City        Cupcake/brownie box (4-slot)         --       --
+  Batangas City        DM tomato paste                      --       --
+  Batangas City        Da Vinci white choco sauce           --       --
+  Batangas City        Dark Cookies & Cream (Non-Coffee)       --       --
+  Batangas City        Dark Cookies & Cream Frappe          --       --
+  Batangas City        Dark choco chips                     --       --
+  Batangas City        Dark chocolate bar                   --       --
+  Batangas City        Diced cashew                         --       --
+  Batangas City        Disposable pie tin 8"                --       --
+  Batangas City        Doreen condensed                     --       --
+  Batangas City        Double Dutch Frappe                  --       --
+  Batangas City        Double ecobag take-out               --       --
+  Batangas City        Dried basil                          --       --
+  Batangas City        Dried parsley                        --       --
+  Batangas City        Eden original                        --       --
+  Batangas City        Egg                                  --       --
+  Batangas City        Egg small                            --       --
+  Batangas City        Emborg                               --       --
+  Batangas City        Ensaymada                          0.03       --
+  Batangas City        Evaporated milk                      --       --
+  Batangas City        Everwhip                             --       --
+  Batangas City        Family flan llanera container        --       --
+  Batangas City        Flan tub container                   --       --
+  Batangas City        Flavocol Ube                         --       --
+  Batangas City        Foil for cake board                  --       --
+  Batangas City        Food Crafters bacon                  --       --
+  Batangas City        Frappease powder                     --       --
+  Batangas City        Fresh milk                           --       --
+  Batangas City        Fresh tomato                         --       --
+  Batangas City        Frozen shrimp Vannamei prawn P&D       --       --
+  Batangas City        GC chili flakes                      --       --
+  Batangas City        Garlic                               --       --
+  Batangas City        Gelatin powder                       --       --
+  Batangas City        Grated Mozzarella                    --       --
+  Batangas City        Ground beef                          --       --
+  Batangas City        Hazelnuts                            --       --
+  Batangas City        Honey                                --       --
+  Batangas City        Hot Chocolate                        --       --
+  Batangas City        House Blend Iced Tea                 --       --
+  Batangas City        Ice                                  --       --
+  Batangas City        Ideal Gourmet lasagna                --       --
+  Batangas City        Instant coffee                       --       --
+  Batangas City        Instant oats                         --       --
+  Batangas City        Iodized salt                         --       --
+  Batangas City        Java Chip                            --       --
+  Batangas City        Java Chip Frappe                    0.5       --
+  Batangas City        Kalamansi                            --       --
+  Batangas City        Kraft paper bag (medium)             --       --
+  Batangas City        Kraft rectangle sushi container       --       --
+  Batangas City        Ladyfinger biscuits                  --       --
+  Batangas City        Lasagna                              --       --
+  Batangas City        Latte                                --       --
+  Batangas City        Lemon                                --       --
+  Batangas City        Lengua de Gato (Small Jar)           --       --
+  Batangas City        Linguine                             --       --
+  Batangas City        Lipton Yellow Label                  --       --
+  Batangas City        Lipton green tea                     --       --
+  Batangas City        Little Candy cling wrap 18           --       --
+  Batangas City        Longanisa                            --       --
+  Batangas City        Lotus spread                         --       --
+  Batangas City        Magnolia Quickmelt                   --       --
+  Batangas City        Mascarpone cheese                    --       --
+  Batangas City        Matcha (culinary grade)              --       --
+  Batangas City        Matcha Frappe                       0.1       --
+  Batangas City        Matcha Latte                         --       --
+  Batangas City        Matcha Latte (Hot)                   --       --
+  Batangas City        Matcha Latte (Iced)                0.04       --
+  Batangas City        Matcha Pistachio (7in Square)        --       --
+  Batangas City        Matcha Pistachio (8in Round)         --       --
+  Batangas City        Matcha Pistachio (Mini)              --       --
+  Batangas City        Matcha Pistachio (Solo)              --       --
+  Batangas City        Matcha Sea Salt Latte                --       --
+  Batangas City        Matcha powder                        --       --
+  Batangas City        Mayonnaise                           --       --
+  Batangas City        Milk Boy                             --       --
+  Batangas City        Mini cake box 5x5x3                  --       --
+  Batangas City        Mini elbow macaroni                  --       --
+  Batangas City        Mixed (Cheeserolls & Ensaymada) (Box)       --       --
+  Batangas City        Mixed Box (3 Cheeserolls + 2 Ensaymada)       --       --
+  Batangas City        Mixed Nuts (200 g)                   --       --
+  Batangas City        Mixed Nuts (200g)                    --       --
+  Batangas City        Mocha Frappe                         --       --
+  Batangas City        Mocha Latte                          --       --
+  Batangas City        Mocha Latte (Hot)                    --       --
+  Batangas City        Mocha Latte (Iced)                   --       --
+  Batangas City        Mocha Walnut (7in Square)            --       --
+  Batangas City        Mocha Walnut (8in Round)             --       --
+  Batangas City        Mocha Walnut (Mini)                  --       --
+  Batangas City        Mocha Walnut (Solo)                  --       --
+  Batangas City        Mozza and cheddar mix                --       --
+  Batangas City        Mozzarella cheese                    --       --
+  Batangas City        Nestle Coffeemate sachet             --       --
+  Batangas City        Oatside milk                         --       --
+  Batangas City        Oil                                  --       --
+  Batangas City        Onion                                --       --
+  Batangas City        Oregano powder                       --       --
+  Batangas City        Oreo crumbs                          --       --
+  Batangas City        Original Caramel Bites               --       --
+  Batangas City        Original Caramel Bites (Big 400 g)       --       --
+  Batangas City        Original Caramel Bites (Big 400g)       --       --
+  Batangas City        Original Caramel Bites (Small 200 g)       --       --
+  Batangas City        Original Caramel Bites (Small 200g)       --       --
+  Batangas City        Packaging cold (PP+dome lid+straw+ecobag)       --       --
+  Batangas City        Packaging cold (PP+flat lid+straw+ecobag)       --       --
+  Batangas City        Packaging cold (hard cups+dome lid+straw+ecobag)       --       --
+  Batangas City        Packaging cold (hard cups+flat lid+straw+ecobag)       --       --
+  Batangas City        Packaging hot (blue cup+lid+ecobag)       --       --
+  Batangas City        Packaging hot (white cup+lid+ecobag)       --       --
+  Batangas City        Packing tape                         --       --
+  Batangas City        Paper bag (small)                    --       --
+  Batangas City        Parmesan cheese                      --       --
+  Batangas City        Peanut butter                        --       --
+  Batangas City        Peotraco powdered sugar              --       --
+  Batangas City        Pepper                               --       --
+  Batangas City        Pesto sauce                          --       --
+  Batangas City        Pistachio                            --       --
+  Batangas City        Pistachio (7in Square)               --       --
+  Batangas City        Pistachio (8in Round)                --       --
+  Batangas City        Pistachio (Mini)                     --       --
+  Batangas City        Pistachio (Solo)                     --       --
+  Batangas City        Pistachio Tiramisu                   --       --
+  Batangas City        Plastic fork/spoon                   --       --
+  Batangas City        Porkchop                             --       --
+  Batangas City        Powdered sugar                       --       --
+  Batangas City        Product sticker label                --       --
+  Batangas City        RM cake board 4"                     --       --
+  Batangas City        Revel Bar                          0.35   1.2347
+  Batangas City        Rice                                 --       --
+  Batangas City        Rock salt                            --       --
+  Batangas City        Royal penne                          --       --
+  Batangas City        Rum                                  --       --
+  Batangas City        Salted Caramel Bites                 --       --
+  Batangas City        Salted Caramel Bites (Big 400 g)       --       --
+  Batangas City        Salted Caramel Bites (Big 400g)       --       --
+  Batangas City        Salted Caramel Bites (Small 200 g)       --       --
+  Batangas City        Salted Caramel Bites (Small 200g)       --       --
+  Batangas City        Salted Caramel Frappe                --       --
+  Batangas City        Salted Caramel Macchiato             --       --
+  Batangas City        Salted Caramel Machiatto (Hot)       --       --
+  Batangas City        Salted Caramel Machiatto (Iced)     0.03       --
+  Batangas City        Salted Caramel Machiatto Frappe       --       --
+  Batangas City        Salted caramel sauce                 --       --
+  Batangas City        Sans Rival Breakfast Plate           --       --
+  Batangas City        Sans Rival Slice                     --       --
+  Batangas City        Sausage                              --       --
+  Batangas City        Sea Salt Latte                       --       --
+  Batangas City        Seasalt Latte                        --       --
+  Batangas City        Selecta fortified milk               --       --
+  Batangas City        Shiitake mushroom (frozen slices)       --       --
+  Batangas City        Shrimp Marinara                      --       --
+  Batangas City        Sili                                 --       --
+  Batangas City        Silvanas (Box of 10)                 --       --
+  Batangas City        Silvanas (Box of 20)                 --       --
+  Batangas City        Silvanas individual wrapper (glassine)       --       --
+  Batangas City        Silvanas – Almond (Per Piece)        --       --
+  Batangas City        Silvanas – Cashew (Per Piece)      0.03       --
+  Batangas City        Silvanas – Choco Hazelnut (Per Piece)       --       --
+  Batangas City        Silvanas – Classic Cashew (Per Piece)       --       --
+  Batangas City        Silvanas – Matcha Pistachio (Per Piece)       --       --
+  Batangas City        Silvanas – Pistachio (Per Piece)       --       --
+  Batangas City        Silvanas – Walnut (Per Piece)        --       --
+  Batangas City        Sliced almonds                       --       --
+  Batangas City        Small jar                            --       --
+  Batangas City        Solo/silvanas box                    --       --
+  Batangas City        Spanish Latte                        --       --
+  Batangas City        Spanish Latte (Hot)                  --       --
+  Batangas City        Spanish Latte (Iced)                 --       --
+  Batangas City        Spanish Sea Salt Latte               --       --
+  Batangas City        Sprinkles                            --       --
+  Batangas City        Square cake board                    --       --
+  Batangas City        Strawberry Cream Frappe            0.31   1.1007
+  Batangas City        Strawberry Ice Shaken                --       --
+  Batangas City        Strawberry Matcha                  0.03       --
+  Batangas City        Strawberry sauce                     --       --
+  Batangas City        Strawberry syrup                     --       --
+  Batangas City        Summit mineral water                 --       --
+  Batangas City        Table napkins (pack of 100)          --       --
+  Batangas City        Tapa                                 --       --
+  Batangas City        Tea Cookies (Big)                  0.31   1.0757
+  Batangas City        Tea Cookies (Small)                0.03       --
+  Batangas City        Thyme                                --       --
+  Batangas City        Tiramisu cup 8 oz with lid           --       --
+  Batangas City        Tocino                               --       --
+  Batangas City        Tortilla wrap                        --       --
+  Batangas City        Truffle oil                          --       --
+  Batangas City        Truffle paste                        --       --
+  Batangas City        Tulip muffin liner                   --       --
+  Batangas City        Ube Ice Shaken                     0.32       --
+  Batangas City        Ube halaya                           --       --
+  Batangas City        Unsalted butter                      --       --
+  Batangas City        Vanilla extract                      --       --
+  Batangas City        Vanilla syrup                        --       --
+  Batangas City        Walnuts                              --       --
+  Batangas City        Washed sugar                         --       --
+  Batangas City        Whipping cream                       --       --
+  Batangas City        White choco chips                    --       --
+  Batangas City        White chocolate sauce                --       --
+  Batangas City        White pepper                         --       --
+  Batangas City        White sugar                          --       --
+  Batangas City        Whole almonds                        --       --
+  Batangas City        Whole wheat flour                    --       --
+  Batangas City        Yeast                                --       --
+  Lipa                 1st class Pacific                    --       --
+  Lipa                 8x8x2 blue box                       --       --
+  Lipa                 9" cake board                        --       --
+  Lipa                 9x9x4 blue box                       --       --
+  Lipa                 All purpose cream                    --       --
+  Lipa                 All purpose flour                    --       --
+  Lipa                 Almond (7in Square)                  --       --
+  Lipa                 Almond (8in Round)                   --       --
+  Lipa                 Almond (Mini)                      0.06       --
+  Lipa                 Almond (Solo)                        --       --
+  Lipa                 Almond milk                          --       --
+  Lipa                 Aluminum foil Mighty Wrap            --       --
+  Lipa                 Americano                          0.48       --
+  Lipa                 Americano (Hot)                      --       --
+  Lipa                 Americano (Iced)                     --       --
+  Lipa                 Arla whipping cream                  --       --
+  Lipa                 Atchara                              --       --
+  Lipa                 Baking powder                        --       --
+  Lipa                 Baking soda                          --       --
+  Lipa                 Banana (lakatan)                     --       --
+  Lipa                 Banana Bread                       0.42   2.9063
+  Lipa                 Banana bread loaf box                --       --
+  Lipa                 Banoffee pie box 9x9x3               --       --
+  Lipa                 Bay leaf                             --       --
+  Lipa                 Beef cubes                           --       --
+  Lipa                 Beryl's chip                         --       --
+  Lipa                 Big jar                              --       --
+  Lipa                 Biscoff Banoffee Pie                 --       --
+  Lipa                 Biscoff Latte                      0.23       --
+  Lipa                 Biscoff Sea Salt Latte               --       --
+  Lipa                 Biscoff original biscuit             --       --
+  Lipa                 Biscoff smooth spread                --       --
+  Lipa                 Biscoff toppings                     --       --
+  Lipa                 Broas (Jar)                          --       --
+  Lipa                 Brown sugar                          --       --
+  Lipa                 Brownie box (9-slot)                 --       --
+  Lipa                 Brownies                            0.4       --
+  Lipa                 Butter Toast (Jar)                   --       --
+  Lipa                 Butter Toast and Broas (Jar)         --       --
+  Lipa                 Butter compound                      --       --
+  Lipa                 Button mushroom                      --       --
+  Lipa                 CDO bacon                            --       --
+  Lipa                 Cafe Latte                         0.43       --
+  Lipa                 Cafe Latte (Hot)                     --       --
+  Lipa                 Cafe Latte (Iced)                    --       --
+  Lipa                 Cake box 10x10x5 (plain)             --       --
+  Lipa                 Cake flour                           --       --
+  Lipa                 Cake ribbon                          --       --
+  Lipa                 Cappuccino                           --       --
+  Lipa                 Caramel Frappe                       --       --
+  Lipa                 Caramel Macchiato                    --       --
+  Lipa                 Caramel Macchiato Frappe             --       --
+  Lipa                 Caramel Machiatto (Hot)              --       --
+  Lipa                 Caramel Machiatto (Iced)             --       --
+  Lipa                 Caramel Machiatto Frappe             --       --
+  Lipa                 Caramel bites pouch (200 g)          --       --
+  Lipa                 Caramel bites pouch (400 g)          --       --
+  Lipa                 Caramel sauce                        --       --
+  Lipa                 Caramel syrup                        --       --
+  Lipa                 Carbonara                            --       --
+  Lipa                 Carnation Condensada                 --       --
+  Lipa                 Cashew                               --       --
+  Lipa                 Cheese                               --       --
+  Lipa                 Cheese powder                        --       --
+  Lipa                 Cheeserolls (Box of 6)               --       --
+  Lipa                 Cheeserolls (Piece)                  --       --
+  Lipa                 Cheeserolls box (6 pcs)              --       --
+  Lipa                 Chicken Pesto                        --       --
+  Lipa                 Chicken Pesto Pasta                  --       --
+  Lipa                 Chicken breast                       --       --
+  Lipa                 Chicken cubes                        --       --
+  Lipa                 Choco Hazelnut (7in Square)          --       --
+  Lipa                 Choco Hazelnut (8in Round)           --       --
+  Lipa                 Choco Hazelnut (Mini)                --       --
+  Lipa                 Choco Hazelnut (Solo)                --       --
+  Lipa                 Chocolate Cake Slice                 --       --
+  Lipa                 Chocolate Frappe                     --       --
+  Lipa                 Chocolate Ice Shaken                 --       --
+  Lipa                 Chocolate sauce                      --       --
+  Lipa                 Chunky tomato with basil             --       --
+  Lipa                 Cilantro                             --       --
+  Lipa                 Cinnamon powder                      --       --
+  Lipa                 Clam shell                           --       --
+  Lipa                 Clara Ole cheesy pesto               --       --
+  Lipa                 Classic Cashew (7in Square)          --       --
+  Lipa                 Classic Cashew (8in Round)           --       --
+  Lipa                 Classic Cashew (Mini)                --       --
+  Lipa                 Classic Cashew (Solo)                --       --
+  Lipa                 Classic Ensaymada (Box of 4)         --       --
+  Lipa                 Classic Ensaymada (Piece)          0.07       --
+  Lipa                 Classic Sans Rival (slice)         1.84   6.4529
+  Lipa                 Classic Tiramisu                   0.63   1.0949
+  Lipa                 Cocoa powder (for baking)            --       --
+  Lipa                 Cocoa powder (for drinks)            --       --
+  Lipa                 Coffee beans                         --       --
+  Lipa                 Compound dark chocolate              --       --
+  Lipa                 Condensed milk                       --       --
+  Lipa                 Container                            --       --
+  Lipa                 Cookie pouch (kraft, zip)            --       --
+  Lipa                 Cookies & Cream Frappe               --       --
+  Lipa                 Corn syrup                           --       --
+  Lipa                 Cornstarch                           --       --
+  Lipa                 Cream cheese                         --       --
+  Lipa                 Cream of corn                        --       --
+  Lipa                 Cream of tartar                      --       --
+  Lipa                 Creamy Leche Flan (Family Flan)       --       --
+  Lipa                 Creamy Leche Flan (Tub)              --       --
+  Lipa                 Creamy Truffle Pasta                 --       --
+  Lipa                 Crinkle cut fries                    --       --
+  Lipa                 Criss cut fries                      --       --
+  Lipa                 Crushed Biscoff                      --       --
+  Lipa                 Crushed graham                       --       --
+  Lipa                 Cupcake/brownie box (4-slot)         --       --
+  Lipa                 DM tomato paste                      --       --
+  Lipa                 Da Vinci white choco sauce           --       --
+  Lipa                 Dark Cookies & Cream (Non-Coffee)     0.03       --
+  Lipa                 Dark Cookies & Cream Frappe          --       --
+  Lipa                 Dark choco chips                     --       --
+  Lipa                 Dark chocolate bar                   --       --
+  Lipa                 Diced cashew                         --       --
+  Lipa                 Disposable pie tin 8"                --       --
+  Lipa                 Doreen condensed                     --       --
+  Lipa                 Double Dutch Frappe                  --       --
+  Lipa                 Double ecobag take-out               --       --
+  Lipa                 Dried basil                          --       --
+  Lipa                 Dried parsley                        --       --
+  Lipa                 Eden original                        --       --
+  Lipa                 Egg                                  --       --
+  Lipa                 Egg small                            --       --
+  Lipa                 Emborg                               --       --
+  Lipa                 Ensaymada                            --       --
+  Lipa                 Evaporated milk                      --       --
+  Lipa                 Everwhip                             --       --
+  Lipa                 Family flan llanera container        --       --
+  Lipa                 Flan tub container                   --       --
+  Lipa                 Flavocol Ube                         --       --
+  Lipa                 Foil for cake board                  --       --
+  Lipa                 Food Crafters bacon                  --       --
+  Lipa                 Frappease powder                     --       --
+  Lipa                 Fresh milk                           --       --
+  Lipa                 Fresh tomato                         --       --
+  Lipa                 Frozen shrimp Vannamei prawn P&D       --       --
+  Lipa                 GC chili flakes                      --       --
+  Lipa                 Garlic                               --       --
+  Lipa                 Gelatin powder                       --       --
+  Lipa                 Grated Mozzarella                    --       --
+  Lipa                 Ground beef                          --       --
+  Lipa                 Hazelnuts                            --       --
+  Lipa                 Honey                                --       --
+  Lipa                 Hot Chocolate                        --       --
+  Lipa                 House Blend Iced Tea                 --       --
+  Lipa                 Ice                                  --       --
+  Lipa                 Ideal Gourmet lasagna                --       --
+  Lipa                 Instant coffee                       --       --
+  Lipa                 Instant oats                         --       --
+  Lipa                 Iodized salt                         --       --
+  Lipa                 Java Chip                            --       --
+  Lipa                 Java Chip Frappe                   0.21       --
+  Lipa                 Kalamansi                            --       --
+  Lipa                 Kraft paper bag (medium)             --       --
+  Lipa                 Kraft rectangle sushi container       --       --
+  Lipa                 Ladyfinger biscuits                  --       --
+  Lipa                 Lasagna                              --       --
+  Lipa                 Latte                                --       --
+  Lipa                 Lemon                                --       --
+  Lipa                 Lengua de Gato (Small Jar)           --       --
+  Lipa                 Linguine                             --       --
+  Lipa                 Lipton Yellow Label                  --       --
+  Lipa                 Lipton green tea                     --       --
+  Lipa                 Little Candy cling wrap 18           --       --
+  Lipa                 Longanisa                            --       --
+  Lipa                 Lotus spread                         --       --
+  Lipa                 Magnolia Quickmelt                   --       --
+  Lipa                 Mascarpone cheese                    --       --
+  Lipa                 Matcha (culinary grade)              --       --
+  Lipa                 Matcha Frappe                        --       --
+  Lipa                 Matcha Latte                         --       --
+  Lipa                 Matcha Latte (Hot)                   --       --
+  Lipa                 Matcha Latte (Iced)                  --       --
+  Lipa                 Matcha Pistachio (7in Square)        --       --
+  Lipa                 Matcha Pistachio (8in Round)         --       --
+  Lipa                 Matcha Pistachio (Mini)              --       --
+  Lipa                 Matcha Pistachio (Solo)              --       --
+  Lipa                 Matcha Sea Salt Latte                --       --
+  Lipa                 Matcha powder                        --       --
+  Lipa                 Mayonnaise                           --       --
+  Lipa                 Milk Boy                             --       --
+  Lipa                 Mini cake box 5x5x3                  --       --
+  Lipa                 Mini elbow macaroni                  --       --
+  Lipa                 Mixed (Cheeserolls & Ensaymada) (Box)       --       --
+  Lipa                 Mixed Box (3 Cheeserolls + 2 Ensaymada)       --       --
+  Lipa                 Mixed Nuts (200 g)                   --       --
+  Lipa                 Mixed Nuts (200g)                    --       --
+  Lipa                 Mocha Frappe                         --       --
+  Lipa                 Mocha Latte                          --       --
+  Lipa                 Mocha Latte (Hot)                    --       --
+  Lipa                 Mocha Latte (Iced)                   --       --
+  Lipa                 Mocha Walnut (7in Square)            --       --
+  Lipa                 Mocha Walnut (8in Round)             --       --
+  Lipa                 Mocha Walnut (Mini)                  --       --
+  Lipa                 Mocha Walnut (Solo)                  --       --
+  Lipa                 Mozza and cheddar mix                --       --
+  Lipa                 Mozzarella cheese                    --       --
+  Lipa                 Nestle Coffeemate sachet             --       --
+  Lipa                 Oatside milk                         --       --
+  Lipa                 Oil                                  --       --
+  Lipa                 Onion                                --       --
+  Lipa                 Oregano powder                       --       --
+  Lipa                 Oreo crumbs                          --       --
+  Lipa                 Original Caramel Bites               --       --
+  Lipa                 Original Caramel Bites (Big 400 g)       --       --
+  Lipa                 Original Caramel Bites (Big 400g)       --       --
+  Lipa                 Original Caramel Bites (Small 200 g)       --       --
+  Lipa                 Original Caramel Bites (Small 200g)       --       --
+  Lipa                 Packaging cold (PP+dome lid+straw+ecobag)       --       --
+  Lipa                 Packaging cold (PP+flat lid+straw+ecobag)       --       --
+  Lipa                 Packaging cold (hard cups+dome lid+straw+ecobag)       --       --
+  Lipa                 Packaging cold (hard cups+flat lid+straw+ecobag)       --       --
+  Lipa                 Packaging hot (blue cup+lid+ecobag)       --       --
+  Lipa                 Packaging hot (white cup+lid+ecobag)       --       --
+  Lipa                 Packing tape                         --       --
+  Lipa                 Paper bag (small)                    --       --
+  Lipa                 Parmesan cheese                      --       --
+  Lipa                 Peanut butter                        --       --
+  Lipa                 Peotraco powdered sugar              --       --
+  Lipa                 Pepper                               --       --
+  Lipa                 Pesto sauce                          --       --
+  Lipa                 Pistachio                            --       --
+  Lipa                 Pistachio (7in Square)               --       --
+  Lipa                 Pistachio (8in Round)                --       --
+  Lipa                 Pistachio (Mini)                     --       --
+  Lipa                 Pistachio (Solo)                     --       --
+  Lipa                 Pistachio Tiramisu                   --       --
+  Lipa                 Plastic fork/spoon                   --       --
+  Lipa                 Porkchop                             --       --
+  Lipa                 Powdered sugar                       --       --
+  Lipa                 Product sticker label                --       --
+  Lipa                 RM cake board 4"                     --       --
+  Lipa                 Revel Bar                            --       --
+  Lipa                 Rice                                 --       --
+  Lipa                 Rock salt                            --       --
+  Lipa                 Royal penne                          --       --
+  Lipa                 Rum                                  --       --
+  Lipa                 Salted Caramel Bites                 --       --
+  Lipa                 Salted Caramel Bites (Big 400 g)       --       --
+  Lipa                 Salted Caramel Bites (Big 400g)       --       --
+  Lipa                 Salted Caramel Bites (Small 200 g)       --       --
+  Lipa                 Salted Caramel Bites (Small 200g)       --       --
+  Lipa                 Salted Caramel Frappe                --       --
+  Lipa                 Salted Caramel Macchiato             --       --
+  Lipa                 Salted Caramel Machiatto (Hot)       --       --
+  Lipa                 Salted Caramel Machiatto (Iced)       --       --
+  Lipa                 Salted Caramel Machiatto Frappe       --       --
+  Lipa                 Salted caramel sauce                 --       --
+  Lipa                 Sans Rival Breakfast Plate           --       --
+  Lipa                 Onion                                --       --
+  Lipa                 Sans Rival Slice                     --       --
+  Lipa                 Sausage                              --       --
+  Lipa                 Sea Salt Latte                       --       --
+  Lipa                 Seasalt Latte                        --       --
+  Lipa                 Selecta fortified milk               --       --
+  Lipa                 Shiitake mushroom (frozen slices)       --       --
+  Lipa                 Shrimp Marinara                      --       --
+  Lipa                 Sili                                 --       --
+  Lipa                 Silvanas (Box of 10)                 --       --
+  Lipa                 Silvanas (Box of 20)                 --       --
+  Lipa                 Silvanas individual wrapper (glassine)       --       --
+  Lipa                 Silvanas – Almond (Per Piece)        --       --
+  Lipa                 Silvanas – Cashew (Per Piece)        --       --
+  Lipa                 Silvanas – Choco Hazelnut (Per Piece)       --       --
+  Lipa                 Silvanas – Classic Cashew (Per Piece)       --       --
+  Lipa                 Silvanas – Matcha Pistachio (Per Piece)       --       --
+  Lipa                 Silvanas – Pistachio (Per Piece)       --       --
+  Lipa                 Silvanas – Walnut (Per Piece)        --       --
+  Lipa                 Sliced almonds                       --       --
+  Lipa                 Small jar                            --       --
+  Lipa                 Solo/silvanas box                    --       --
+  Lipa                 Spanish Latte                      2.28       --
+  Lipa                 Spanish Latte (Hot)                  --       --
+  Lipa                 Spanish Latte (Iced)                 --       --
+  Lipa                 Spanish Sea Salt Latte               --       --
+  Lipa                 Sprinkles                            --       --
+  Lipa                 Square cake board                    --       --
+  Lipa                 Strawberry Cream Frappe              --       --
+  Lipa                 Strawberry Ice Shaken                --       --
+  Lipa                 Strawberry Matcha                    --       --
+  Lipa                 Strawberry sauce                     --       --
+  Lipa                 Strawberry syrup                     --       --
+  Lipa                 Summit mineral water                 --       --
+  Lipa                 Table napkins (pack of 100)          --       --
+  Lipa                 Tapa                                 --       --
+  Lipa                 Tea Cookies (Big)                    --       --
+  Lipa                 Tea Cookies (Small)                  --       --
+  Lipa                 Thyme                                --       --
+  Lipa                 Tiramisu cup 8 oz with lid           --       --
+  Lipa                 Tocino                               --       --
+  Lipa                 Tortilla wrap                        --       --
+  Lipa                 Truffle oil                          --       --
+  Lipa                 Truffle paste                        --       --
+  Lipa                 Tulip muffin liner                   --       --
+  Lipa                 Ube Ice Shaken                       --       --
+  Lipa                 Ube halaya                           --       --
+  Lipa                 Unsalted butter                      --       --
+  Lipa                 Vanilla extract                      --       --
+  Lipa                 Vanilla syrup                        --       --
+  Lipa                 Walnuts                              --       --
+  Lipa                 Washed sugar                         --       --
+  Lipa                 Whipping cream                       --       --
+  Lipa                 White choco chips                    --       --
+  Lipa                 White chocolate sauce                --       --
+  Lipa                 White pepper                         --       --
+  Lipa                 White sugar                          --       --
+  Lipa                 Whole almonds                        --       --
+  Lipa                 Whole wheat flour                    --       --
+  Lipa                 Yeast                                --       --
+Full JSON report written to accuracy_report_deployed_72.json
+(sanserveall-venv) 14:03 ~/SanServeAll/backend (staging)$

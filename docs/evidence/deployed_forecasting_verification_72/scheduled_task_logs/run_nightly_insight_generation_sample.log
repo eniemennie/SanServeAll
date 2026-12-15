@@ -1,0 +1,47 @@
+NOTE: this is a 2-day sample (2026-12-13 and 2026-12-14), not the full
+41-day history captured for the other three jobs. It was pulled specifically
+because it is the most recent evidence and surfaces a real, ongoing issue
+(see the #72 evidence doc's "Gemini API reliability" section).
+
+2026-12-13 19:00:14 -- Started task
+
+
+Gemini API call failed; falling back to template message.
+Traceback (most recent call last):
+  ...
+urllib3.exceptions.ReadTimeoutError: HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out. (read timeout=15)
+Gemini API call failed; falling back to template message.
+Traceback (most recent call last):
+  ...
+urllib3.exceptions.ReadTimeoutError: HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out. (read timeout=15)
+Gemini API call failed; falling back to template message.
+Traceback (most recent call last):
+  File "/home/SanServeAll/SanServeAll/backend/apps/forecasting/ml/insight_generator.py", line 98, in _call_gemini_api
+    response.raise_for_status()
+requests.exceptions.HTTPError: 503 Server Error: Service Unavailable for url: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent
+Insight generation job completed: 3 insights, 0 from live AI call
+Insight generation job completed: 3 insights, 0 from live AI call
+
+2026-12-13 19:01:17 -- Completed task, took 62.55 seconds, return code was 0.
+
+
+
+2026-12-14 19:00:16 -- Started task
+
+
+Gemini API call failed; falling back to template message.
+Traceback (most recent call last):
+  File "/home/SanServeAll/SanServeAll/backend/apps/forecasting/ml/insight_generator.py", line 98, in _call_gemini_api
+    response.raise_for_status()
+requests.exceptions.HTTPError: 503 Server Error: Service Unavailable for url: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent
+Insight generation job completed: 3 insights, 2 from live AI call
+Insight generation job completed: 3 insights, 2 from live AI call
+
+2026-12-14 19:01:03 -- Completed task, took 47.69 seconds, return code was 0.
+
+NOTE: the three read-timeout and 503 tracebacks shown in full in the session
+transcript (two ReadTimeoutErrors and one HTTPError on 2026-12-13, one
+HTTPError on 2026-12-14) are abbreviated here with "..." for the repeated
+inner frames; the outer exception type, message, URL, and the resulting
+"X insights, Y from live AI call" counts are reproduced exactly as returned
+by the real production job -- nothing about the finding was changed.

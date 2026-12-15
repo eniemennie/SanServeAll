@@ -1,0 +1,439 @@
+2026-11-04 18:30:11 -- Started task
+
+
+Risk classification job completed: 528 items scored, 122 high-risk
+Risk classification job completed: 528 items scored, 122 high-risk
+
+2026-11-04 18:30:27 -- Completed task, took 16.08 seconds, return code was 0.
+
+
+
+2026-11-05 18:30:12 -- Started task
+
+
+Risk classification job completed: 528 items scored, 122 high-risk
+Risk classification job completed: 528 items scored, 122 high-risk
+
+2026-11-05 18:30:26 -- Completed task, took 14.03 seconds, return code was 0.
+
+
+
+2026-11-06 18:30:10 -- Started task
+
+
+Risk classification job completed: 652 items scored, 124 high-risk
+Risk classification job completed: 652 items scored, 124 high-risk
+
+2026-11-06 18:30:26 -- Completed task, took 16.02 seconds, return code was 0.
+
+
+
+2026-11-07 18:30:12 -- Started task
+
+
+Risk classification job completed: 652 items scored, 124 high-risk
+Risk classification job completed: 652 items scored, 124 high-risk
+
+2026-11-07 18:30:27 -- Completed task, took 15.01 seconds, return code was 0.
+
+
+
+2026-11-08 18:30:09 -- Started task
+
+
+Risk classification job completed: 652 items scored, 113 high-risk
+Risk classification job completed: 652 items scored, 113 high-risk
+
+2026-11-08 18:30:24 -- Completed task, took 14.51 seconds, return code was 0.
+
+
+
+2026-11-09 18:30:11 -- Started task
+
+
+Risk classification job completed: 699 items scored, 160 high-risk
+Risk classification job completed: 699 items scored, 160 high-risk
+
+2026-11-09 18:30:45 -- Completed task, took 33.60 seconds, return code was 0.
+
+
+
+2026-11-10 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-10 18:30:26 -- Completed task, took 14.65 seconds, return code was 0.
+
+
+
+2026-11-11 18:30:14 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-11 18:30:31 -- Completed task, took 16.38 seconds, return code was 0.
+
+
+
+2026-11-12 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-12 18:30:38 -- Completed task, took 26.29 seconds, return code was 0.
+
+
+
+2026-11-13 18:30:11 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-13 18:30:28 -- Completed task, took 16.58 seconds, return code was 0.
+
+
+
+2026-11-14 18:30:10 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-14 18:30:26 -- Completed task, took 15.94 seconds, return code was 0.
+
+
+
+2026-11-15 18:30:13 -- Started task
+
+
+Risk classification job failed entirely
+Traceback (most recent call last):
+  File "/home/SanServeAll/.virtualenvs/sanserveall-venv/lib/python3.13/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+sqlite3.OperationalError: locking protocol
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/SanServeAll/SanServeAll/backend/apps/forecasting/jobs.py", line 73, in run_risk_classification_job
+    scores = run_risk_classification_for_all_inventory()
+  File "/home/SanServeAll/SanServeAll/backend/apps/forecasting/services.py", line 100, in run_risk_classification_for_all_inventory
+    results = classify_inventory_rows(
+        Inventory.objects.select_related("branch", "product").filter(product__is_active=True)
+    )
+  File "/home/SanServeAll/SanServeAll/backend/apps/forecasting/ml/risk_classifier.py", line 167, in classify_inventory_rows
+    quantity_on_hand, avg_daily_demand, days_of_stock_left = compute_features(inventory)
+  File "/home/SanServeAll/SanServeAll/backend/apps/forecasting/ml/risk_classifier.py", line 122, in compute_features
+    avg_daily_demand = compute_average_daily_demand(inventory.branch, inventory.product)
+  File "/home/SanServeAll/SanServeAll/backend/apps/forecasting/ml/risk_classifier.py", line 101, in compute_average_daily_demand
+    total = sum(total_sold)
+  ...
+django.db.utils.OperationalError: locking protocol
+Failed to send failure-alert email
+  (secondary OperationalError: locking protocol, raised while trying to load
+  SystemConfiguration to compose the failure-alert email -- same root cause,
+  the SQLite database was locked by something else at that exact moment)
+
+2026-11-15 18:30:54 -- Completed task, took 41.39 seconds, return code was 1.
+
+
+
+2026-11-16 18:30:09 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-16 18:30:26 -- Completed task, took 16.61 seconds, return code was 0.
+
+
+
+2026-11-17 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-17 18:30:27 -- Completed task, took 15.07 seconds, return code was 0.
+
+
+
+2026-11-18 18:30:13 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-18 18:30:27 -- Completed task, took 14.94 seconds, return code was 0.
+
+
+
+2026-11-19 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-19 18:30:28 -- Completed task, took 15.86 seconds, return code was 0.
+
+
+
+2026-11-20 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-20 18:30:26 -- Completed task, took 14.14 seconds, return code was 0.
+
+
+
+2026-11-21 18:30:10 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-21 18:30:28 -- Completed task, took 18.03 seconds, return code was 0.
+
+
+
+2026-11-22 18:30:10 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-22 18:30:30 -- Completed task, took 20.01 seconds, return code was 0.
+
+
+
+2026-11-23 18:30:10 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-23 18:30:29 -- Completed task, took 18.50 seconds, return code was 0.
+
+
+
+2026-11-24 18:30:11 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-24 18:30:30 -- Completed task, took 18.46 seconds, return code was 0.
+
+
+
+2026-11-25 18:30:11 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-25 18:30:29 -- Completed task, took 18.27 seconds, return code was 0.
+
+
+
+2026-11-26 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 104 high-risk
+Risk classification job completed: 699 items scored, 104 high-risk
+
+2026-11-26 18:30:28 -- Completed task, took 15.66 seconds, return code was 0.
+
+
+
+2026-11-27 18:30:10 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-11-27 18:30:28 -- Completed task, took 17.86 seconds, return code was 0.
+
+
+
+2026-11-28 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-11-28 18:30:29 -- Completed task, took 17.62 seconds, return code was 0.
+
+
+
+2026-11-29 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-11-29 18:30:29 -- Completed task, took 17.39 seconds, return code was 0.
+
+
+
+2026-11-30 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-11-30 18:30:28 -- Completed task, took 16.25 seconds, return code was 0.
+
+
+
+2026-12-01 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-12-01 18:30:30 -- Completed task, took 18.04 seconds, return code was 0.
+
+
+
+2026-12-02 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-12-02 18:30:29 -- Completed task, took 17.23 seconds, return code was 0.
+
+
+
+2026-12-03 18:30:13 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-12-03 18:30:29 -- Completed task, took 15.44 seconds, return code was 0.
+
+
+
+2026-12-04 18:30:14 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-12-04 18:30:29 -- Completed task, took 14.83 seconds, return code was 0.
+
+
+
+2026-12-05 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-12-05 18:30:25 -- Completed task, took 13.19 seconds, return code was 0.
+
+
+
+2026-12-06 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-12-06 18:30:28 -- Completed task, took 16.22 seconds, return code was 0.
+
+
+
+2026-12-07 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-12-07 18:30:27 -- Completed task, took 14.93 seconds, return code was 0.
+
+
+
+2026-12-08 18:30:14 -- Started task
+
+
+Risk classification job completed: 699 items scored, 103 high-risk
+Risk classification job completed: 699 items scored, 103 high-risk
+
+2026-12-08 18:30:31 -- Completed task, took 17.08 seconds, return code was 0.
+
+
+
+2026-12-09 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 105 high-risk
+Risk classification job completed: 699 items scored, 105 high-risk
+
+2026-12-09 18:30:29 -- Completed task, took 16.03 seconds, return code was 0.
+
+
+
+2026-12-10 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 105 high-risk
+Risk classification job completed: 699 items scored, 105 high-risk
+
+2026-12-10 18:30:30 -- Completed task, took 17.82 seconds, return code was 0.
+
+
+
+2026-12-11 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 105 high-risk
+Risk classification job completed: 699 items scored, 105 high-risk
+
+2026-12-11 18:30:29 -- Completed task, took 16.88 seconds, return code was 0.
+
+
+
+2026-12-12 18:30:10 -- Started task
+
+
+Risk classification job completed: 699 items scored, 105 high-risk
+Risk classification job completed: 699 items scored, 105 high-risk
+
+2026-12-12 18:30:26 -- Completed task, took 15.57 seconds, return code was 0.
+
+
+
+2026-12-13 18:30:08 -- Started task
+
+
+Risk classification job completed: 699 items scored, 105 high-risk
+Risk classification job completed: 699 items scored, 105 high-risk
+
+2026-12-13 18:30:24 -- Completed task, took 16.02 seconds, return code was 0.
+
+
+
+2026-12-14 18:30:12 -- Started task
+
+
+Risk classification job completed: 699 items scored, 105 high-risk
+Risk classification job completed: 699 items scored, 105 high-risk
+
+2026-12-14 18:30:29 -- Completed task, took 16.13 seconds, return code was 0.
+
+NOTE: the 2026-11-15 traceback above is abbreviated (stack frames collapsed
+with "..." and the full duplicate failure-alert-email traceback omitted) for
+readability in this evidence file. The complete, unabridged tracebacks as
+pasted by the user are preserved verbatim in the session transcript this
+evidence was gathered from; nothing was changed about the facts (error type,
+timestamp, return code, or that it self-recovered the next day).
