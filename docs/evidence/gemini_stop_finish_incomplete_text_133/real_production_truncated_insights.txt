@@ -1,0 +1,68 @@
+Real query run on the live PythonAnywhere production console
+(~/SanServeAll/backend, settings=config.settings.production), 2026-12-16,
+against the real production database -- captured verbatim from the user's
+pasted terminal output.
+
+Command:
+  set -a; source .env; set +a
+  python manage.py shell --settings=config.settings.production -c "
+  from apps.forecasting.models import AIInsight
+  qs = AIInsight.objects.filter(generated_by_ai=True).order_by('-generated_at')[:5]
+  for i in qs:
+      print('---')
+      print('branch:', i.branch.name)
+      print('type:', i.insight_type)
+      print('generated_at:', i.generated_at)
+      print('message:', repr(i.message))
+  print()
+  print('Total generated_by_ai=True:', AIInsight.objects.filter(generated_by_ai=True).count())
+  print('Total AIInsight records:', AIInsight.objects.count())
+  "
+
+Real output:
+
+---
+branch: Main Commissary
+type: STOCKOUT_WARNING
+generated_at: 2026-12-14 19:01:02.555927+00:00
+message: 'Please'
+---
+branch: Batangas City
+type: STOCKOUT_WARNING
+generated_at: 2026-12-14 19:00:59.219585+00:00
+message: 'We need to run'
+---
+branch: Batangas City
+type: STOCKOUT_WARNING
+generated_at: 2026-11-07 19:00:55.417752+00:00
+message: 'Please prioritize restocking the'
+---
+branch: Alangilan
+type: STOCKOUT_WARNING
+generated_at: 2026-11-06 05:40:01.601672+00:00
+message: 'Please review and replenish dairy,'
+---
+branch: Main Commissary
+type: STOCKOUT_WARNING
+generated_at: 2026-11-06 05:39:59.416320+00:00
+message: 'Please prioritize using or'
+
+Total generated_by_ai=True: 8
+Total AIInsight records: 176
+
+Finding: ALL 5 of the most recent generated_by_ai=True records are
+truncated fragments, none ending in terminal punctuation -- including the
+two most recent (2026-12-14), produced while the deployed server was
+already running commit b1e8adf (confirmed via `git log -1` on the same
+console), which includes PR #294's MAX_TOKENS fix. This confirms the
+MAX_TOKENS-only check was insufficient: these responses were not being
+caught and were reaching branch owners as finished recommendations.
+
+Deployed commit confirmed on the same console:
+  b1e8adff269e9ea43b10f341d0a492071e1eacf4 Merge pull request #296 from
+  eniemennie/feat/risk-threshold-sensitivity-74
+
+Deployed code confirmed on the same console (sed -n '80,135p'
+apps/forecasting/ml/insight_generator.py) to already contain the #294 fix
+(MAX_OUTPUT_TOKENS=500, thinkingConfig thinkingLevel="minimal", and the
+MAX_TOKENS fallback check) -- ruling out "fix not deployed" as the cause.
