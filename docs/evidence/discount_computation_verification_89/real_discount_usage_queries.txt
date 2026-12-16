@@ -1,0 +1,9 @@
+$ sqlite3 db.sqlite3 "SELECT transaction_discount_category, COUNT(*) FROM pos_salestransaction WHERE transaction_discount_category != '' GROUP BY transaction_discount_category;"
+SC2|366
+
+$ sqlite3 db.sqlite3 "SELECT COUNT(*) FROM pos_salesitem WHERE customizations LIKE '%discount_category%';"
+0
+
+$ sqlite3 db.sqlite3 "SELECT u.username, COUNT(*) FROM pos_salestransaction t JOIN accounts_user u ON t.cashier_id = u.id WHERE t.transaction_discount_category = 'SC2' GROUP BY u.username;"
+cashier_batangas|174
+cashier_lipa|192
