@@ -1,0 +1,11 @@
+                        <select name="discount_category" id="discount-category" class="form-select mb-1">
+                            {% for value, label in discount_categories %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text small mb-2">
+                            SC2 = Senior Citizen (20% discount, VAT-exempt), PWD2 = PWD (20% discount, VAT-exempt).
+                            For CSC, CPWD, EMP, SD, and Family, check your branch's posted discount policy for the
+                            applicable rate before applying.
+                        </div>
+                    </div>

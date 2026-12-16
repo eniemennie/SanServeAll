@@ -1,0 +1,17 @@
+class DiscountCategory(models.TextChoices):
+    """Per-item discount categories shown in the Product Customization
+    modal (Row 3 redesign) -- matches the reference's exact dropdown
+    list. Worth confirming the real PH discount-category codes (SC2,
+    PWD2, CSC, CPWD, EMP, SD) with your adviser/BIR requirements, since
+    these carry real legal/tax significance beyond just a UI label."""
+
+    NO_DISCOUNT = "NO_DISCOUNT", "No Discount"
+    SC2 = "SC2", "SC 2"
+    PWD2 = "PWD2", "PWD 2"
+    FAMILY = "FAMILY", "Family"
+    CSC = "CSC", "CSC"
+    CPWD = "CPWD", "CPWD"
+    EMP = "EMP", "EMP"
+    SPECIAL_DISCOUNT = "SPECIAL_DISCOUNT", "Special Discount"
+    SD = "SD", "SD"
+
