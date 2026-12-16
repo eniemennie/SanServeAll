@@ -456,6 +456,68 @@ class TestInsightGenerator:
         assert sent_config["thinkingConfig"] == {"thinkingLevel": "minimal"}
         assert sent_config["maxOutputTokens"] >= 500
 
+    def test_stop_finish_with_incomplete_text_falls_back_to_template(self, settings):
+        """Item #133: a real production run on 2026-12-14 found Gemini
+        reporting finishReason="STOP" (i.e. Google itself says the response
+        is complete) while the text was still an unusable fragment --
+        "Please", "We need to run". finishReason alone isn't a reliable
+        signal; a response missing terminal punctuation must fall back to
+        the template just like a MAX_TOKENS cut-off, not be shown to a
+        branch owner as a finished recommendation."""
+        settings.GEMINI_API_KEY = "fake-test-key"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "Please"}]}}]
+        }
+        mock_response.raise_for_status.return_value = None
+
+        with patch(
+            "apps.forecasting.ml.insight_generator.requests.post", return_value=mock_response
+        ):
+            message, generated_by_ai = generate_insight(
+                "STOCKOUT_WARNING",
+                {"branch_name": "Lipa City", "at_risk_items": "Spanish Latte (HIGH)"},
+            )
+
+        assert generated_by_ai is False
+        assert message != "Please"
+        assert "Lipa City" in message
+
+    def test_stop_finish_with_a_complete_sentence_is_still_used(self, settings):
+        """The new terminal-punctuation check must not reject real, complete
+        AI responses -- only fragments missing a sentence-ending mark."""
+        settings.GEMINI_API_KEY = "fake-test-key"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "candidates": [
+                {
+                    "finishReason": "STOP",
+                    "content": {
+                        "parts": [
+                            {
+                                "text": (
+                                    "Lipa City is running low on Spanish Latte -- "
+                                    "consider restocking soon."
+                                )
+                            }
+                        ]
+                    },
+                }
+            ]
+        }
+        mock_response.raise_for_status.return_value = None
+
+        with patch(
+            "apps.forecasting.ml.insight_generator.requests.post", return_value=mock_response
+        ):
+            message, generated_by_ai = generate_insight(
+                "STOCKOUT_WARNING",
+                {"branch_name": "Lipa City", "at_risk_items": "Spanish Latte (HIGH)"},
+            )
+
+        assert generated_by_ai is True
+        assert message == "Lipa City is running low on Spanish Latte -- consider restocking soon."
+
 
 class TestGenerateInsightsForAllBranches:
     def test_only_generates_for_branches_with_at_risk_items(self, branch, latte, settings):

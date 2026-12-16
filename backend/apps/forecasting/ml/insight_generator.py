@@ -137,6 +137,25 @@ def _call_gemini_api(prompt):
             )
             return None
 
+        if text and not text.endswith((".", "!", "?")):
+            # Item #133: a real production run on 2026-12-14 found Gemini
+            # finishing with finishReason="STOP" (Google itself reporting
+            # the response is complete) while the text was still an
+            # unusable fragment -- "Please", "We need to run". finishReason
+            # alone isn't a reliable signal that a response is actually a
+            # finished sentence, so this checks the text itself: the prompt
+            # always asks for ONE short sentence, so a response lacking
+            # terminal punctuation is treated the same as a MAX_TOKENS cut-
+            # off -- never shown to a branch owner as a complete answer.
+            logger.warning(
+                "Gemini response finished (finishReason=%s) without "
+                "terminal punctuation, suggesting an incomplete sentence; "
+                "falling back to template message instead: %r",
+                finish_reason,
+                text,
+            )
+            return None
+
         return text or None
     except Exception:
         logger.exception("Gemini API call failed; falling back to template message.")

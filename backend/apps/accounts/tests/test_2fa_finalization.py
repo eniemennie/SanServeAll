@@ -216,11 +216,11 @@ class TestInsightGeneratorStillWorksWithMockedAPI:
         settings.GEMINI_API_KEY = "fake-key"
         with patch("apps.forecasting.ml.insight_generator.requests.post") as mock_post:
             mock_post.return_value.json.return_value = {
-                "candidates": [{"content": {"parts": [{"text": "ok"}]}}]
+                "candidates": [{"content": {"parts": [{"text": "Lipa City demand looks steady."}]}}]
             }
             mock_post.return_value.raise_for_status.return_value = None
             message, generated_by_ai = generate_insight(
                 "DEMAND_SUMMARY", {"branch_name": "Lipa City", "forecast_summary": "steady"}
             )
         assert generated_by_ai is True
-        assert message == "ok"
+        assert message == "Lipa City demand looks steady."
