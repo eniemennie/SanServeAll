@@ -1,0 +1,57 @@
+Command run (PythonAnywhere production console, read-only, 2026-12-16):
+
+    cd ~/SanServeAll/backend
+    set -a; source .env; set +a
+    python manage.py shell --settings=config.settings.production -c "
+    import sys; sys.path.insert(0, '.')
+    from apps.accounts.models import User
+    from apps.pos.models import SalesTransaction
+    from apps.production.models import ProductionRecord
+    from django.db.models import Min, Max
+
+    BOT_USERNAMES = ['synthetic_backfill_bot', 'demo_data_generator', 'recent_gap_backfill',
+                      'alangilan_forecast_sample_bot', 'cashier_batangas', 'cashier_lipa', 'commissary_staff']
+
+    print('=== SalesTransaction: real vs synthetic/demo-attributed ===')
+    total_st = SalesTransaction.objects.count()
+    synthetic_st = SalesTransaction.objects.filter(cashier__username__in=BOT_USERNAMES).count()
+    print(f'total={total_st} synthetic/demo-attributed={synthetic_st} real={total_st - synthetic_st}')
+    for uname in BOT_USERNAMES:
+        qs = SalesTransaction.objects.filter(cashier__username=uname)
+        c = qs.count()
+        if c:
+            print(f'  {uname}: count={c} range={qs.aggregate(Min(\"created_at\"), Max(\"created_at\"))}')
+
+    print()
+    print('=== ProductionRecord: real vs synthetic/demo-attributed ===')
+    total_pr = ProductionRecord.objects.count()
+    synthetic_pr = ProductionRecord.objects.filter(commissary_staff__username__in=BOT_USERNAMES).count()
+    print(f'total={total_pr} synthetic/demo-attributed={synthetic_pr} real={total_pr - synthetic_pr}')
+    for uname in BOT_USERNAMES:
+        qs = ProductionRecord.objects.filter(commissary_staff__username=uname)
+        c = qs.count()
+        if c:
+            print(f'  {uname}: count={c}')
+    "
+
+Real output (verbatim):
+
+=== SalesTransaction: real vs synthetic/demo-attributed ===
+total=5531 synthetic/demo-attributed=2061 real=3470
+  synthetic_backfill_bot: count=684 range={'created_at__min': datetime.datetime(2025, 11, 27, 3, 17, tzinfo=datetime.timezone.utc), 'created_at__max': datetime.datetime(2026, 11, 14, 8, 40, tzinfo=datetime.timezone.utc)}
+  demo_data_generator: count=1295 range={'created_at__min': datetime.datetime(2020, 1, 1, 3, 21, tzinfo=datetime.timezone.utc), 'created_at__max': datetime.datetime(2026, 4, 29, 4, 50, tzinfo=datetime.timezone.utc)}
+  recent_gap_backfill: count=36 range={'created_at__min': datetime.datetime(2026, 12, 1, 7, 19, tzinfo=datetime.timezone.utc), 'created_at__max': datetime.datetime(2026, 12, 9, 23, 50, tzinfo=datetime.timezone.utc)}
+  cashier_batangas: count=32 range={'created_at__min': datetime.datetime(2026, 11, 8, 3, 3, 22, 127144, tzinfo=datetime.timezone.utc), 'created_at__max': datetime.datetime(2026, 11, 11, 5, 21, 41, 439498, tzinfo=datetime.timezone.utc)}
+  cashier_lipa: count=14 range={'created_at__min': datetime.datetime(2026, 11, 8, 5, 41, 23, 204989, tzinfo=datetime.timezone.utc), 'created_at__max': datetime.datetime(2026, 12, 10, 8, 25, 41, 5649, tzinfo=datetime.timezone.utc)}
+
+=== ProductionRecord: real vs synthetic/demo-attributed ===
+total=15191 synthetic/demo-attributed=15057 real=134
+  demo_data_generator: count=14564
+  recent_gap_backfill: count=267
+  commissary_staff: count=226
+
+Note: "real" totals above are a conservative floor only. They exclude cashier_batangas/cashier_lipa/
+commissary_staff entirely (per seed_sample_operations_data.py's own manifest), even though some of
+those accounts' activity (see file 03) shows signs of live, human interactive use rather than
+seed-script output. Those rows are treated as unverified, not claimed as real evidence, in the main
+document.

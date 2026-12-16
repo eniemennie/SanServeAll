@@ -1,0 +1,73 @@
+Command run (PythonAnywhere production console, read-only, 2026-12-16):
+
+    cd ~/SanServeAll/backend
+    set -a; source .env; set +a
+    python manage.py shell --settings=config.settings.production -c "
+    import sys; sys.path.insert(0, '.')
+    from scripts.audit_sample_vs_client_data import run
+    run()
+    "
+
+Real output (verbatim):
+
+Database engine: django.db.backends.sqlite3
+Database name:   /home/SanServeAll/data/sanserveall_production.sqlite3
+
+========================================================================
+1. sample_data_manifest.json (seed_sample_operations_data.py)
+========================================================================
+FOUND at /home/SanServeAll/SanServeAll/backend/scripts/sample_data_manifest.json
+This means seed_sample_operations_data.py was run against THIS database at some point, and scripts/remove_sample_operations_data.py can be used to remove exactly what it created.
+
+Recorded pk_floor per model: {'sales_transaction': 5987, 'production_record': 360, 'inventory_transaction': 8817, 'forecast': 4431, 'inventory_risk_score': 6355, 'ai_insight': 91}
+Recorded demo usernames: ['cashier_batangas', 'cashier_lipa', 'commissary_staff']
+
+Per-model counts (total vs. above-floor == sample-script candidates):
+  SalesTransaction     total=  5531  pk<= 5987 (protected)=  3456  pk> 5987 (sample candidates)=  2075
+  ProductionRecord     total= 15191  pk<= 360 (protected)=   360  pk> 360 (sample candidates)= 14831
+  InventoryTransaction total=  5028  pk<= 8817 (protected)=  1364  pk> 8817 (sample candidates)=  3664
+  Forecast             total= 24054  pk<= 4431 (protected)=  1115  pk> 4431 (sample candidates)= 22939
+  InventoryRiskScore   total= 42648  pk<= 6355 (protected)=  5231  pk> 6355 (sample candidates)= 37417
+  AIInsight            total=   176  pk<= 91 (protected)=    24  pk> 91 (sample candidates)=   152
+
+========================================================================
+2. Branches
+========================================================================
+  id=  4 code=ALANGILAN    name=Alangilan            is_kahero=True is_commissary=False is_active=True
+  id=  2 code=BATANGAS     name=Batangas City        is_kahero=False is_commissary=False is_active=True
+  id=  3 code=LIPA         name=Lipa                 is_kahero=False is_commissary=False is_active=True
+  id=  5 code=COMMISSARY   name=Main Commissary      is_kahero=False is_commissary=True is_active=True
+
+========================================================================
+3. User accounts
+========================================================================
+Total users: 15
+(see full console transcript; relevant accounts include historical_import_batangas/lipa/alangilan
+(inactive, real-migration placeholders), batangas_cashier and lipa_cashier (real per-branch staff,
+distinct from the demo-seed cashier_batangas/cashier_lipa accounts), commissary_staff2/3 (real,
+not demo-flagged), purchasing_staff (real), and the owner account "SanServeAll" itself, alongside
+the known demo/synthetic identities cashier_batangas, cashier_lipa, commissary_staff,
+synthetic_backfill_bot, demo_data_generator, recent_gap_backfill, alangilan_forecast_sample_bot)
+
+========================================================================
+5. Real client sales-history import signature (import_branch_sales_history)
+========================================================================
+SalesItem rows matching the real-import pattern ('<Stream> (Imported)'): 3444
+  Cafe AM Sales (Imported)                 count=730
+  Cafe PM Sales (Imported)                 count=730
+  Cafe Total Sales (Imported)              count=121
+  Store Sales (Imported)                   count=1863
+
+========================================================================
+7. KaHero import batches
+========================================================================
+Total KaheroImportBatch rows: 3
+
+========================================================================
+8. Inventory snapshot
+========================================================================
+Total Inventory rows: 722
+
+========================================================================
+End of audit. No data was modified.
+========================================================================
