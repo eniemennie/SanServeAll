@@ -1,0 +1,60 @@
+Command run (PythonAnywhere production console, read-only, 2026-12-16):
+
+    cd ~/SanServeAll/backend
+    set -a; source .env; set +a
+    python manage.py shell --settings=config.settings.production -c "
+    import sys; sys.path.insert(0, '.')
+    from apps.pos.models import SalesTransaction
+
+    NON_NATIVE = ['synthetic_backfill_bot', 'demo_data_generator', 'recent_gap_backfill',
+                  'alangilan_forecast_sample_bot', 'cashier_batangas', 'cashier_lipa', 'commissary_staff',
+                  'historical_import_batangas', 'historical_import_lipa', 'historical_import_alangilan']
+
+    native = SalesTransaction.objects.exclude(cashier__username__in=NON_NATIVE).order_by('created_at')
+    prev = None
+    for t in native:
+        gap = '' if prev is None else f'(+{(t.created_at - prev).total_seconds():.1f}s)'
+        print(f'{t.id} {t.created_at} {t.cashier.username:20s} {t.branch.code:10s} {t.status:10s} {t.payment_method:8s} {gap}')
+        prev = t.created_at
+    "
+
+Real output (verbatim):
+
+5976 2026-10-30 03:52:29.342650+00:00 batangas_cashier     BATANGAS   COMPLETED  CASH
+5977 2026-10-30 08:00:24.500589+00:00 lipa_cashier         LIPA       COMPLETED  CASH     (+14875.2s)
+5978 2026-10-30 10:46:39.237849+00:00 batangas_cashier     BATANGAS   COMPLETED  CASH     (+9974.7s)
+5979 2026-10-30 10:53:14.568091+00:00 batangas_cashier     BATANGAS   COMPLETED  CASH     (+395.3s)
+5980 2026-10-30 10:53:59.862676+00:00 lipa_cashier         LIPA       COMPLETED  CASH     (+45.3s)
+5981 2026-10-30 11:00:54.824502+00:00 batangas_cashier     BATANGAS   COMPLETED  CASH     (+415.0s)
+5982 2026-10-30 11:03:46.713670+00:00 lipa_cashier         LIPA       DRAFT               (+171.9s)
+5983 2026-11-03 11:59:30.554366+00:00 batangas_cashier     BATANGAS   COMPLETED  GCASH    (+348943.8s)
+5984 2026-11-04 01:41:35.628200+00:00 batangas_cashier     BATANGAS   COMPLETED  CASH     (+49325.1s)
+5985 2026-11-04 03:57:03.350378+00:00 batangas_cashier     BATANGAS   COMPLETED  GCASH    (+8127.7s)
+5986 2026-11-05 01:34:00.009503+00:00 batangas_cashier     BATANGAS   COMPLETED  GCASH    (+77816.7s)
+5987 2026-11-05 07:28:55.755068+00:00 batangas_cashier     BATANGAS   DRAFT               (+21295.7s)
+6066 2026-11-10 13:10:30.527367+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+452494.8s)
+6067 2026-11-10 13:10:30.612223+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6068 2026-11-10 13:10:30.671711+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6069 2026-11-10 13:10:30.741631+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6070 2026-11-10 13:10:30.814368+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6071 2026-11-10 13:10:30.913027+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6072 2026-11-10 13:10:31.022946+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6073 2026-11-10 13:10:31.116080+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6074 2026-11-10 13:10:31.194241+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6075 2026-11-10 13:10:31.307290+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6076 2026-11-10 13:10:31.453059+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6077 2026-11-10 13:10:31.612183+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.2s)
+6078 2026-11-10 13:10:31.754191+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.1s)
+6079 2026-11-10 13:10:31.922541+00:00 SanServeAll          ALANGILAN  COMPLETED  CASH     (+0.2s)
+
+Analysis:
+- Rows 5976-5987 (12 rows, Oct 30 - Nov 5): batangas_cashier and lipa_cashier are real, named
+  per-branch staff accounts (distinct from the demo-seed cashier_batangas/cashier_lipa accounts).
+  Gaps range from 45 seconds to ~4 days, with a mix of CASH/GCASH and one abandoned DRAFT -- a
+  pattern consistent with genuine, human, pre-launch pilot use of the native POS, concentrated in
+  the week immediately before the Nov 5, 2026 turnover date.
+- Rows 6066-6079 (13 rows, Nov 10): all attributed to the real owner/admin account "SanServeAll",
+  but with gaps of ~0.1-0.2 seconds between consecutive rows (13 transactions completed in 1.4
+  seconds total). No human can complete a POS checkout flow in a tenth of a second; this is a
+  scripted or bulk-inserted burst, not a genuine transaction, despite being attributed to a real,
+  non-demo-flagged login. It is excluded from this item's operational-utilization evidence.
