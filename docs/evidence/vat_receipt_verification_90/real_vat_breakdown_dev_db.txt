@@ -1,0 +1,16 @@
+
+Configured BusinessSettings.tax_rate_percent: 12.00
+Configured BusinessSettings.currency_symbol: ₱
+
+   id  grand_total   discount_cat  vat_exclusive  vat_amount
+ 4562      1200.00              -        1071.43      128.57
+ 4561      1080.00              -         964.29      115.71
+ 4560      1080.00              -         964.29      115.71
+ 4559       840.00              -         750.00       90.00
+ 4558       480.00              -         428.57       51.43
+ 4557      1200.00              -        1071.43      128.57
+ 4556      1440.00              -        1285.71      154.29
+ 4555      1080.00              -         964.29      115.71
+
+Total COMPLETED transactions: 6231
+With SC2/PWD2 (VAT-exempt): 366

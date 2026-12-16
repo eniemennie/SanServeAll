@@ -1,0 +1,18 @@
+    lines.append(_safe_ascii("-" * RECEIPT_WIDTH_CHARS) + b"\n")
+    lines.append(_safe_ascii(_line("Subtotal", f"{currency}{transaction.total_amount}")) + b"\n")
+
+    # Discount and VAT breakdown: identical formulas/model calls to the
+    # ones apps/pos/views.py's receipt() view passes to receipt.html, so
+    # the printed figures can never drift from the digital ones.
+    discount_total = transaction.item_discounts_total + transaction.transaction_discount_value
+    if discount_total:
+        lines.append(_safe_ascii(_line("Discount", f"-{currency}{discount_total}")) + b"\n")
+    vat_exclusive, vat_amount = transaction.vat_breakdown(settings_obj.tax_rate_percent)
+    if vat_amount:
+        lines.append(_safe_ascii(_line("VATable Sales", f"{currency}{vat_exclusive}")) + b"\n")
+        tax_rate_label = f"VAT ({settings_obj.tax_rate_percent:.0f}%)"
+        lines.append(_safe_ascii(_line(tax_rate_label, f"{currency}{vat_amount}")) + b"\n")
+    else:
+        lines.append(_safe_ascii(_line("VAT-Exempt Sales", f"{currency}{vat_exclusive}")) + b"\n")
+
+    lines.append(_BOLD_ON)
