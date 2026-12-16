@@ -1,0 +1,21 @@
+Real commands run against the real dev database (backend/db.sqlite3) to
+confirm both commands work end-to-end, not just under mocked tests.
+
+$ python3 manage.py export_stock_count_sheet --branch BATANGAS --output /tmp/smoke_sheet.csv
+Wrote 113 row(s) to /tmp/smoke_sheet.csv.
+
+(first 5 lines of the real output -- see sample_exported_sheet_head.csv)
+
+Then: filled in 2 of the 113 real rows (one matching exactly, one with a
+real -5 discrepancy) and ran:
+
+$ python3 manage.py record_stock_count --input /tmp/smoke_sheet_filled.csv
+111 row(s) had no Physical Count -- skipped.
+Stock count reconciliation: 1 discrepancy(ies) found:
+  - Almond (7in Square) @ Batangas City: system balance is 15.000, physical count is 10.0 (difference: -5.0)
+(exit code 1)
+
+Confirms: the export pulls real current Inventory rows for the requested
+branch, blank rows in the filled sheet are correctly skipped (not
+treated as a zero count), and a real discrepancy is correctly detected
+and reported with exit code 1 for scripting/monitoring use.
