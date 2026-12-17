@@ -434,9 +434,13 @@ class TestInsightGenerator:
         assert "Lipa City" in message
 
     def test_request_sets_thinking_level_and_raised_token_budget(self, settings):
-        """The fix for #128's truncation finding: thinkingLevel="minimal"
-        and a real maxOutputTokens headroom must actually be sent on every
-        call, not just documented in a comment."""
+        """The fix for #128's truncation finding, updated for the item #134
+        finding (2026-12-17): Google stopped accepting thinkingLevel="minimal"
+        for this model (400 INVALID_ARGUMENT in production from 2026-12-15
+        onward), confirmed live and replaced with "LOW" -- the lowest value
+        Google's API still accepts for this model. A real maxOutputTokens
+        headroom must still actually be sent on every call, not just
+        documented in a comment."""
         settings.GEMINI_API_KEY = "fake-test-key"
         mock_response = MagicMock()
         mock_response.json.return_value = {
@@ -453,7 +457,7 @@ class TestInsightGenerator:
             )
 
         sent_config = mock_post.call_args.kwargs["json"]["generationConfig"]
-        assert sent_config["thinkingConfig"] == {"thinkingLevel": "minimal"}
+        assert sent_config["thinkingConfig"] == {"thinkingLevel": "LOW"}
         assert sent_config["maxOutputTokens"] >= 500
 
     def test_stop_finish_with_incomplete_text_falls_back_to_template(self, settings):
