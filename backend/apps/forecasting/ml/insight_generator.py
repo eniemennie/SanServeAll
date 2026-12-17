@@ -63,12 +63,22 @@ REQUEST_TIMEOUT_SECONDS = 15
 # thinkingLevel defaults to "high" when not set explicitly -- so the old
 # 150-token budget (sized for gemini-2.5-flash, which had no such thinking
 # step) was silently consumed by invisible reasoning before the model ever
-# wrote the actual sentence. "minimal" is the lowest level Flash supports,
-# and Google's own docs say even "minimal" "does not guarantee that
-# thinking is off" -- so the budget below is also raised with real
-# headroom, and _call_gemini_api treats a MAX_TOKENS finish as a failure
-# (falls back to the template) rather than ever showing a cut-off sentence
-# to a branch owner.
+# wrote the actual sentence. The budget below is raised with real headroom,
+# and _call_gemini_api treats a MAX_TOKENS finish as a failure (falls back
+# to the template) rather than ever showing a cut-off sentence to a branch
+# owner.
+#
+# thinkingLevel update (2026-12-17): production started getting a hard
+# `400 INVALID_ARGUMENT: "Thinking level MINIMAL is not supported for this
+# model"` on every call starting 2026-12-15 -- confirmed live against the
+# real Gemini API with this project's own key (see
+# docs/SanServeAll_Gemini_Thinking_Level_Rejection_134.md for the full
+# request/response evidence). Google silently dropped "MINIMAL" as a valid
+# value for this model at some point after item #128 was fixed. Re-tested
+# "LOW", "MEDIUM", and "HIGH" live: all three return 200 with a real,
+# complete sentence. "LOW" is used below as the closest replacement to the
+# original cost-conscious intent (least thinking-token spend of the three
+# confirmed-working values).
 MAX_OUTPUT_TOKENS = 500
 
 
@@ -109,7 +119,7 @@ def _call_gemini_api(prompt):
                 "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                 "generationConfig": {
                     "maxOutputTokens": MAX_OUTPUT_TOKENS,
-                    "thinkingConfig": {"thinkingLevel": "minimal"},
+                    "thinkingConfig": {"thinkingLevel": "LOW"},
                 },
             },
             timeout=REQUEST_TIMEOUT_SECONDS,
@@ -122,7 +132,7 @@ def _call_gemini_api(prompt):
         text = parts[0]["text"].strip() if parts else ""
 
         if finish_reason == "MAX_TOKENS":
-            # Even with thinkingLevel="minimal" and real headroom, Google's
+            # Even with thinkingLevel="LOW" and real headroom, Google's
             # own docs don't guarantee thinking tokens stay under the cap --
             # a MAX_TOKENS finish means the budget ran out before (or right
             # as) the model finished its sentence, so `text` here, even if
