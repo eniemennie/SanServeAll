@@ -50,17 +50,16 @@ def inventory_monitoring(request):
             "selected_type": product_type,
             "low_stock_only": low_stock_only,
             "product_types": Product.ProductType.choices,
-            # Highlights the matching admin_base.html sidebar item --
-            # "monitoring" for Branch Staff (their only nav entry),
-            # "availability" for Owner/Admin (this page sits under the
-            # same "Product Availability" concept as product_management
-            # there; admin_base's active_nav check fails safe if this
-            # doesn't match anything, so no highlight is a safe default
-            # for the one other role (Purchasing) that can reach this
-            # view but has no equivalent sidebar item for it).
-            "active_nav": (
-                "monitoring" if request.user.role.name == "BRANCH_STAFF" else "availability"
-            ),
+            # Highlights the "Inventory Monitoring" sidebar item in
+            # admin_base.html -- now a real nav entry for every role that
+            # can reach this view (Owner/Admin and Branch Staff; client
+            # review 2026-12-20 caught that Owner/Admin previously had no
+            # sidebar link to this screen at all, only to the separate
+            # Product Availability/product_management screen). Purchasing
+            # can also reach this view (no @role_required) but has no
+            # sidebar item for it -- admin_base's active_nav check fails
+            # safe when nothing matches, so that's just no highlight.
+            "active_nav": "monitoring",
             # This screen's branch comes from request.selected_branch
             # (session), never re-read from admin_base's own ?branch=
             # dropdown -- force the fixed-branch badge for every role

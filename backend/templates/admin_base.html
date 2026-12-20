@@ -17,10 +17,11 @@ everything on it.
 
 Required/optional context from the view:
   active_nav      -- Owner/Admin: one of dashboard, batch, forecast,
-                     resource, reports, availability, settings,
-                     purchase_orders.
+                     resource, reports, availability, monitoring,
+                     settings, purchase_orders.
                      Commissary Staff: one of dashboard, record, batch.
                      Purchasing: one of suppliers, purchase_orders.
+                     Branch Staff: monitoring (their only nav entry).
                      Highlights the matching nav item. Omit and nothing is
                      highlighted (fails safe).
   branches        -- queryset/list of Branch for the dropdown. Falls back
@@ -30,6 +31,10 @@ Required/optional context from the view:
                      already used by analytics/forecasting views, so the
                      dropdown here is a real filter, not decorative.
                      Owner/Admin only.
+  force_branch_badge -- any role: show the fixed-branch badge instead of
+                     the ?branch= dropdown, for a screen (e.g. Inventory
+                     Monitoring) whose branch comes from
+                     request.selected_branch (session) instead.
 
 Role-aware sidebar (Row 18 follow-up): the sidebar and topbar branch
 control below branch on `user.role.name` so this ONE shell serves both
@@ -219,7 +224,7 @@ Usage in a screen template:
       links shown here, since role_required would 403 all of those for
       this role. {% endcomment %}
       <a href="{% url 'inventory:monitoring' %}" class="jc-nav-item {% if active_nav == 'monitoring' %}active{% endif %}">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2.5 12.5V2.5h10l8.09 8.09a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
         <span class="jc-nav-label">Inventory Monitoring</span>
       </a>
       {% else %}
@@ -247,6 +252,21 @@ Usage in a screen template:
       <a href="{% url 'inventory:product_management' %}" class="jc-nav-item {% if active_nav == 'availability' %}active{% endif %}">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2.5 12.5V2.5h10l8.09 8.09a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
         <span class="jc-nav-label">Product Availability</span>
+      </a>
+      {% comment %}
+        Client review (2026-12-20): Inventory Monitoring (inventory:monitoring)
+        had no sidebar entry at all for Owner/Admin -- only reachable by typing
+        the URL directly, even though the view itself allows any authenticated
+        user with a branch selected. Added here alongside Product Availability
+        (a related but separate screen: per-branch stock levels + status,
+        vs. product_management's cross-branch catalog/availability view).
+        Distinct icon from Product Availability's so the two aren't confused
+        for the same screen -- same icon used in the Branch Staff branch above
+        for consistency (same screen, same icon, regardless of role).
+      {% endcomment %}
+      <a href="{% url 'inventory:monitoring' %}" class="jc-nav-item {% if active_nav == 'monitoring' %}active{% endif %}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+        <span class="jc-nav-label">Inventory Monitoring</span>
       </a>
 
       <div class="jc-nav-group-label">Business Intelligence</div>
