@@ -669,9 +669,7 @@ class TestInventoryMonitoringView:
         Inventory.objects.create(branch=branch, product=own_item, quantity_on_hand=5)
         Inventory.objects.create(branch=other_branch, product=other_item, quantity_on_hand=5)
 
-        response = staff_client.get(
-            reverse("inventory:monitoring"), {"branch": other_branch.pk}
-        )
+        response = staff_client.get(reverse("inventory:monitoring"), {"branch": other_branch.pk})
         assert response.status_code == 200
         assert response.context["selected_branch"] == branch
         assert b"Own Branch Item" in response.content
@@ -683,9 +681,7 @@ class TestInventoryMonitoringView:
         Inventory.objects.create(branch=branch, product=own_item, quantity_on_hand=5)
         Inventory.objects.create(branch=other_branch, product=other_item, quantity_on_hand=5)
 
-        response = owner_client.get(
-            reverse("inventory:monitoring"), {"branch": other_branch.pk}
-        )
+        response = owner_client.get(reverse("inventory:monitoring"), {"branch": other_branch.pk})
         assert response.status_code == 200
         assert response.context["selected_branch"] == other_branch
         assert b"Batangas Item" in response.content
