@@ -609,7 +609,11 @@ class TestInventoryMonitoringView:
         assert b">-1<" not in response.content
         assert response.context["items"][0].display_quantity == 0
 
-    def test_low_stock_toggle_filters_results(self, staff_client, branch):
+    def test_status_tab_filters_to_low_stock_only(self, staff_client, branch):
+        """Client review (2026-12-20): the old "Low stock / out of stock
+        only" checkbox toggle (?low_stock=1) was replaced by status tabs
+        (All/Available/Low Stock/Out of Stock, ?status=...) -- this is
+        that toggle test's direct replacement."""
         low = Product.objects.create(name="Low Item", price="10.00")
         healthy = Product.objects.create(name="Healthy Item", price="10.00")
         Inventory.objects.create(
@@ -619,9 +623,90 @@ class TestInventoryMonitoringView:
             branch=branch, product=healthy, quantity_on_hand=99, reorder_threshold=5
         )
 
-        response = staff_client.get(reverse("inventory:monitoring"), {"low_stock": "1"})
+        response = staff_client.get(reverse("inventory:monitoring"), {"status": "low"})
         assert b"Low Item" in response.content
         assert b"Healthy Item" not in response.content
+
+    def test_status_tab_filters_to_out_of_stock_only(self, staff_client, branch):
+        out = Product.objects.create(name="Empty Item", price="10.00")
+        healthy = Product.objects.create(name="Healthy Item", price="10.00")
+        Inventory.objects.create(branch=branch, product=out, quantity_on_hand=0)
+        Inventory.objects.create(branch=branch, product=healthy, quantity_on_hand=99)
+
+        response = staff_client.get(reverse("inventory:monitoring"), {"status": "critical"})
+        assert b"Empty Item" in response.content
+        assert b"Healthy Item" not in response.content
+
+    def test_status_tab_counts_match_summary_cards(self, staff_client, branch):
+        """The status tabs and the summary cards above them are built
+        from the exact same stats dict -- this pins that down so the two
+        can never silently drift apart."""
+        low = Product.objects.create(name="Low Item", price="10.00")
+        out = Product.objects.create(name="Empty Item", price="10.00")
+        healthy = Product.objects.create(name="Healthy Item", price="10.00")
+        Inventory.objects.create(
+            branch=branch, product=low, quantity_on_hand=1, reorder_threshold=5
+        )
+        Inventory.objects.create(branch=branch, product=out, quantity_on_hand=0)
+        Inventory.objects.create(branch=branch, product=healthy, quantity_on_hand=99)
+
+        response = staff_client.get(reverse("inventory:monitoring"))
+        content = response.content.decode()
+        assert "Available (1)" in content
+        assert "Low Stock (1)" in content
+        assert "Out of Stock (1)" in content
+        assert "All (3)" in content
+
+    def test_branch_staff_cannot_override_branch_via_query_param(
+        self, staff_client, branch, other_branch
+    ):
+        """Security-relevant: Branch Staff must stay locked to their own
+        session branch (BranchScopingMiddleware's request.selected_branch)
+        -- a ?branch= GET param is an Owner/Admin-only feature here and
+        must never let a cashier view another branch's stock."""
+        own_item = Product.objects.create(name="Own Branch Item", price="10.00")
+        other_item = Product.objects.create(name="Other Branch Item", price="10.00")
+        Inventory.objects.create(branch=branch, product=own_item, quantity_on_hand=5)
+        Inventory.objects.create(branch=other_branch, product=other_item, quantity_on_hand=5)
+
+        response = staff_client.get(reverse("inventory:monitoring"), {"branch": other_branch.pk})
+        assert response.status_code == 200
+        assert response.context["selected_branch"] == branch
+        assert b"Own Branch Item" in response.content
+        assert b"Other Branch Item" not in response.content
+
+    def test_owner_can_switch_branch_via_query_param(self, owner_client, branch, other_branch):
+        own_item = Product.objects.create(name="Lipa Item", price="10.00")
+        other_item = Product.objects.create(name="Batangas Item", price="10.00")
+        Inventory.objects.create(branch=branch, product=own_item, quantity_on_hand=5)
+        Inventory.objects.create(branch=other_branch, product=other_item, quantity_on_hand=5)
+
+        response = owner_client.get(reverse("inventory:monitoring"), {"branch": other_branch.pk})
+        assert response.status_code == 200
+        assert response.context["selected_branch"] == other_branch
+        assert b"Batangas Item" in response.content
+        assert b"Lipa Item" not in response.content
+
+    def test_owner_all_branches_aggregates_and_groups_by_product(
+        self, owner_client, branch, other_branch
+    ):
+        """No ?branch= at all (Owner/Admin default) means "All Branches"
+        -- items from every active branch are aggregated, and a product
+        stocked at more than one branch is grouped into a single row
+        (same collapsible pattern Product Availability already uses),
+        not shown once per branch."""
+        shared_product = Product.objects.create(name="Shared Product", price="10.00")
+        Inventory.objects.create(branch=branch, product=shared_product, quantity_on_hand=5)
+        Inventory.objects.create(branch=other_branch, product=shared_product, quantity_on_hand=3)
+
+        response = owner_client.get(reverse("inventory:monitoring"))
+        assert response.status_code == 200
+        assert response.context["selected_branch"] is None
+        groups = response.context["product_groups"]
+        assert groups is not None
+        assert len(groups) == 1
+        assert groups[0]["branch_count"] == 2
+        assert groups[0]["total_stock"] == 8
 
 
 class TestProductManagementView:
