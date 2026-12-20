@@ -1,11 +1,22 @@
-{% extends "base.html" %}
+{% extends "admin_base.html" %}
 {% load sanserveall_filters %}
-{% block title %}Inventory Monitoring - SanServeAll{% endblock %}
-{% block content %}
+{% block admin_title %}Inventory Monitoring{% endblock %}
+{% block admin_content %}
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h4">Inventory Monitoring &mdash; {{ request.selected_branch.name }}</h1>
+        {% comment %}
+          Manage Products is OWNER_ADMIN-only (role_required on
+          product_management) -- hidden for every other role so this
+          screen doesn't advertise a link that would 403, matching the
+          sidebar's own "don't advertise a link that would 403"
+          convention (see admin_base.html). Previously shown to everyone
+          because this template didn't yet know the viewer's role before
+          it moved onto admin_base.
+        {% endcomment %}
+        {% if user.role.name == "OWNER_ADMIN" %}
         <a href="{% url 'inventory:product_management' %}" class="btn btn-outline-secondary btn-sm">Manage Products</a>
+        {% endif %}
     </div>
 
     <form method="get" class="row g-2 mb-3">
@@ -47,7 +58,14 @@
                 <td>{{ item.display_quantity|qty:item.product.unit_of_measure }} {{ item.product.get_unit_of_measure_display }}</td>
                 <td>{{ item.status_label }}</td>
                 <td>
+                    {% comment %}
+                      adjust_stock is OWNER_ADMIN-only (role_required) --
+                      same "don't advertise a link that would 403"
+                      reasoning as the Manage Products button above.
+                    {% endcomment %}
+                    {% if user.role.name == "OWNER_ADMIN" %}
                     <a href="{% url 'inventory:adjust_stock' item.pk %}" class="btn btn-outline-secondary btn-sm">Adjust</a>
+                    {% endif %}
                 </td>
             </tr>
             {% empty %}

@@ -81,15 +81,38 @@ Usage in a screen template:
     <div class="text-muted" style="font-size: 0.75rem;">Enterprise Operations System</div>
   </div>
 
-  {% if user.role.name == "COMMISSARY_STAFF" %}
+  {% if user.role.name == "COMMISSARY_STAFF" or user.role.name == "BRANCH_STAFF" or force_branch_badge %}
   {% comment %}
-    Commissary Staff isn't scoped by the ?branch= filter the dropdown
-    below drives (no view in production/ reads it) -- showing it here
-    would look like a working filter and do nothing. This shows their
-    one actual branch (always the commissary) as plain text instead.
+    Commissary Staff and Branch Staff (cashiers) aren't scoped by the
+    ?branch= filter the dropdown below drives -- a cashier's own branch
+    is fixed on their account, not something they should be able to
+    switch away from -- so this shows their one actual branch as plain
+    text instead of a dropdown that would do nothing (Commissary) or let
+    them view/act on another branch's data (Branch Staff).
+
+    force_branch_badge (view-supplied, any role): for a screen whose
+    branch comes from request.selected_branch (the session set by
+    accounts:select_branch) rather than being re-read from this
+    dropdown's own ?branch= param -- Inventory Monitoring is the first
+    such screen moved onto admin_base. Without this, Owner/Admin would
+    see a dropdown here that looks live but silently does nothing when
+    changed, on that one screen only. Uses request.selected_branch
+    (set for every role by BranchScopingMiddleware on every request) so
+    it reflects Owner/Admin's and Purchasing's actual current branch
+    too, not just the fixed-branch roles' own user.branch.
+
+    Written as a plain if/elif chain, not chained `|default:` filters --
+    `user.branch` is None for every Owner/Admin account, and a filter's
+    argument (here, `user.branch.name` as the fallback to `default:`) is
+    still resolved even when the first value already satisfied `default`,
+    so `|default:user.branch.name` raised VariableDoesNotExist for
+    Owner/Admin regardless of whether request.selected_branch was set
+    (caught by test_owner_can_view_monitoring). This form only evaluates
+    `user.branch.name` inside a branch that already checked `user.branch`
+    is truthy.
   {% endcomment %}
   <div class="mx-auto text-center jc-branch-filter">
-    <span class="jc-badge jc-badge-info">{{ user.branch.name|default:"Commissary" }}</span>
+    <span class="jc-badge jc-badge-info">{% if request.selected_branch %}{{ request.selected_branch.name }}{% elif user.branch %}{{ user.branch.name }}{% else %}Commissary{% endif %}</span>
   </div>
   {% else %}
   <form method="get" class="mx-auto jc-branch-filter" id="jc-branch-form">
@@ -184,6 +207,20 @@ Usage in a screen template:
       <a href="{% url 'purchasing:purchase_order_list' %}" class="jc-nav-item {% if active_nav == 'purchase_orders' %}active{% endif %}">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
         <span class="jc-nav-label">Purchase Orders</span>
+      </a>
+      {% elif user.role.name == "BRANCH_STAFF" %}
+      {% comment %} Branch Staff (cashiers): Inventory Monitoring is the
+      only screen on this shell they can reach (inventory_monitoring has
+      no @role_required -- any authenticated user with a branch selected
+      can view it, per its own docstring: "branch staff need visibility
+      into their own stock, not just Owner/Admin"). Same "don't advertise
+      a link that would 403" reasoning as the Commissary Staff and
+      Purchasing branches above -- no Forecasting/Reports/Purchase Orders
+      links shown here, since role_required would 403 all of those for
+      this role. {% endcomment %}
+      <a href="{% url 'inventory:monitoring' %}" class="jc-nav-item {% if active_nav == 'monitoring' %}active{% endif %}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2.5 12.5V2.5h10l8.09 8.09a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+        <span class="jc-nav-label">Inventory Monitoring</span>
       </a>
       {% else %}
       <a href="{% url 'accounts:admin_dashboard' %}" class="jc-nav-item {% if active_nav == 'dashboard' %}active{% endif %}">
