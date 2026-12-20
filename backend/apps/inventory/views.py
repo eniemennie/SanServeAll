@@ -29,27 +29,108 @@ def _require_selected_branch(request):
 def inventory_monitoring(request):
     """Inventory Monitoring Interface (Fig. 3-20), combined with Finished
     Goods (Fig. 3-32) and Materials Tracking (Fig. 3-33) via the
-    product_type filter, and Stock and Resource Management (Fig. 3-27)."""
-    if not _require_selected_branch(request):
-        return redirect("accounts:select_branch")
+    product_type filter, and Stock and Resource Management (Fig. 3-27).
+
+    Client review (2026-12-20): previously strictly single-branch (always
+    request.selected_branch, the session value) -- Owner/Admin now gets a
+    real "All Branches" option and a branch switcher, matching the
+    ?branch= GET-param pattern product_management/analytics/forecasting
+    already use, by reusing get_product_availability/group_items_by_product
+    (the exact same data layer and multi-branch grouping Product
+    Availability already relies on) instead of the old single-branch-only
+    get_branch_inventory.
+
+    Branch Staff, Commissary Staff, and Purchasing are deliberately kept
+    on their own fixed/session branch (request.selected_branch), exactly
+    as before -- only Owner/Admin asked for cross-branch viewing here, and
+    none of those three roles can view another branch's data anywhere
+    else in the system either. Letting them pass an arbitrary ?branch= id
+    would be a real access expansion, not a display change, so it's not
+    done.
+    """
+    role_name = getattr(request.user.role, "name", None)
+    is_owner_admin = role_name == Role.OWNER_ADMIN
+
+    if is_owner_admin:
+        branch_id = request.GET.get("branch")
+        selected_branch = None
+        if branch_id:
+            try:
+                selected_branch = Branch.objects.filter(pk=branch_id).first()
+            except (ValueError, TypeError):
+                # Same defensive handling as product_management's own
+                # branch_id lookup -- a malformed/hand-edited ?branch=
+                # falls back to "All Branches" instead of a raw 500.
+                selected_branch = None
+        branch_label = selected_branch.name if selected_branch else "All Branches"
+    else:
+        if not _require_selected_branch(request):
+            return redirect("accounts:select_branch")
+        selected_branch = request.selected_branch
+        branch_label = selected_branch.name
 
     product_type = request.GET.get("type", "")
-    low_stock_only = request.GET.get("low_stock") == "1"
+    search = request.GET.get("search", "")
+    status = request.GET.get("status", "")
 
-    items = services.get_branch_inventory(
-        request.selected_branch,
+    availability = services.get_product_availability(
+        branch=selected_branch,
         product_type=product_type or None,
-        low_stock_only=low_stock_only,
+        search=search,
     )
+    items = availability["items"]
+    stats = availability["stats"]
+
+    # Client review (2026-12-20): replaces the old "Low stock / out of
+    # stock only" toggle -- its job (filter to the items needing
+    # attention) is now split into two clearer tabs (Low Stock, Out of
+    # Stock), alongside Available and an unfiltered All. Counts reuse the
+    # exact same item-level stats get_product_availability already
+    # computes for the summary cards, so the tab counts and the cards
+    # above them can never disagree with each other.
+    status_tabs = (
+        ("", "All", len(items)),
+        ("available", "Available", stats["available_count"]),
+        ("low", "Low Stock", stats["low_count"]),
+        ("critical", "Out of Stock", stats["critical_count"]),
+    )
+
+    if status == "available":
+        display_items = [i for i in items if not i.is_out_of_stock and not i.is_low_stock]
+    elif status == "low":
+        display_items = [i for i in items if not i.is_out_of_stock and i.is_low_stock]
+    elif status == "critical":
+        display_items = [i for i in items if i.is_out_of_stock]
+    else:
+        display_items = items
+
+    # Client review (2026-12-20): a specific branch (the common case)
+    # keeps the original flat one-row-per-product table -- grouping would
+    # add a pointless extra click when there's only ever one real branch
+    # per product here. "All Branches" groups by product (same
+    # group_items_by_product Product Availability uses), since a product
+    # can now have one row per branch and showing it 3x in a row would
+    # read as duplicated, not comprehensive.
+    product_groups = None
+    if selected_branch is None:
+        product_groups = services.group_items_by_product(display_items)
 
     return render(
         request,
         "inventory/monitoring.html",
         {
-            "items": items,
+            "items": display_items,
+            "product_groups": product_groups,
+            "is_owner_admin": is_owner_admin,
+            "branches": Branch.objects.filter(is_active=True, is_commissary=False),
+            "selected_branch": selected_branch,
+            "branch_label": branch_label,
             "selected_type": product_type,
-            "low_stock_only": low_stock_only,
+            "search": search,
+            "selected_status": status,
+            "status_tabs": status_tabs,
             "product_types": Product.ProductType.choices,
+            "stats": stats,
             # Highlights the "Inventory Monitoring" sidebar item in
             # admin_base.html -- now a real nav entry for every role that
             # can reach this view (Owner/Admin and Branch Staff; client
@@ -60,13 +141,14 @@ def inventory_monitoring(request):
             # sidebar item for it -- admin_base's active_nav check fails
             # safe when nothing matches, so that's just no highlight.
             "active_nav": "monitoring",
-            # This screen's branch comes from request.selected_branch
-            # (session), never re-read from admin_base's own ?branch=
-            # dropdown -- force the fixed-branch badge for every role
-            # here (option 2, client decision 2026-12-20) rather than
-            # showing Owner/Admin a dropdown that would silently do
-            # nothing when changed on this one screen.
-            "force_branch_badge": True,
+            # Owner/Admin gets the real admin_base ?branch= dropdown on
+            # this page now; every other role that can reach this view
+            # (Branch Staff, Commissary Staff, Purchasing) stays on the
+            # fixed-branch badge, same as before -- their branch here is
+            # always request.selected_branch (session), never a ?branch=
+            # GET value, so a dropdown that could edit it would be
+            # misleading as well as unauthorized.
+            "force_branch_badge": not is_owner_admin,
         },
     )
 
